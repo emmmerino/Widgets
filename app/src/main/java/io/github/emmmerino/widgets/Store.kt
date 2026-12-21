@@ -70,20 +70,32 @@ object Store {
                 setRequestProperty("Cache-Control", "no-cache")
             }
             try {
-                when (val code = conn.responseCode) {
+                val code = conn.responseCode
+                // Cloudflare Access in front of run-log sends the request to its login page,
+                // so the answer is HTML from cloudflareaccess.com instead of run-log's JSON.
+                val type = conn.contentType.orEmpty()
+                if (conn.url.host.contains("cloudflareaccess.com") || (code == 200 && !type.contains("json"))) {
+                    return@withContext ACCESS_BLOCKS.also { setStatus(ctx, it) }
+                }
+                when (code) {
                     200 -> {
                         val body = conn.inputStream.bufferedReader().use { it.readText() }
-                        val feed = Feed.parse(body) // throws on bad JSON, before the cache is touched
+                        val feed = try {
+                            Feed.parse(body) // fails on bad JSON, before the cache is touched
+                        } catch (e: Exception) {
+                            return@withContext (if (body.trimStart().startsWith("<")) ACCESS_BLOCKS else "run-log sent something that isn't widgets.json")
+                                .also { setStatus(ctx, it) }
+                        }
                         val f = cacheFile(ctx)
                         File(f.path + ".tmp").apply { writeText(body); renameTo(f) }
                         (feed(ctx) as MutableStateFlow).value = feed
                         prefs(ctx).edit().putLong("lastOk", System.currentTimeMillis()).apply()
                         null
                     }
-                    401 -> "Wrong key (401). Check WIDGET_KEY."
+                    401 -> "Wrong key (401). Check WIDGET_KEY, or tap Connect in run-log again."
                     404 -> "run-log has no widgets.json yet (404)"
                     503 -> "WIDGET_KEY isn't set in Cloudflare yet (503)"
-                    else -> "run-log answered $code"
+                    else -> "run-log answered $code" + (errorText(conn)?.let { ": $it" } ?: "")
                 }
             } finally {
                 conn.disconnect()
@@ -94,6 +106,14 @@ object Store {
         setStatus(ctx, error)
         error
     }
+
+    private const val ACCESS_BLOCKS =
+        "Cloudflare Access blocks /api/widgets: add a Bypass rule for that path (see run-log's docs/widgets.md)"
+
+    /** run-log's {"error": "..."} on a failed request, if there is one. */
+    private fun errorText(conn: HttpURLConnection): String? = runCatching {
+        org.json.JSONObject(conn.errorStream.bufferedReader().use { it.readText() }).optString("error").takeIf { it.isNotBlank() }
+    }.getOrNull()
 
     private fun setStatus(c: Context, error: String?) {
         status.value = Status(lastOk = prefs(c).getLong("lastOk", 0), error = error, loading = false)
