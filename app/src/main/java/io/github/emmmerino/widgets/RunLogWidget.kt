@@ -88,8 +88,15 @@ private class Colors(light: Palette, dark: Palette) {
     val ink = pick({ it.ink })
     val muted = pick({ it.muted })
     val dim = pick({ it.muted }, 0.45f)
-    val bar = pick({ it.muted }, 0.28f)
-    val track = pick({ it.muted }, 0.18f)
+    // Solid mixes rather than see-through colours: a tinted picture ignores the alpha.
+    val bar = mixed(0.30f)
+    val track = mixed(0.18f)
+    private fun mixed(a: Float): GlanceColor =
+        ColorProvider(day = mix(l.muted, l.surface, a), night = mix(d.muted, d.surface, a))
+    private fun mix(fg: Long, bg: Long, a: Float): Color {
+        val f = Color(fg); val b = Color(bg)
+        return Color(b.red + (f.red - b.red) * a, b.green + (f.green - b.green) * a, b.blue + (f.blue - b.blue) * a)
+    }
     fun tone(t: Tone, fallback: (Palette) -> Long = { it.ink }) = pick({ p -> p.tone(t, fallback(p)) })
 }
 
@@ -135,11 +142,11 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
     val texts = spec.blocks.filterIsInstance<Block.Text>()
     val wide = size.width >= 220.dp
     val large = size.width >= 300.dp && size.height >= 150.dp
-    val numberSize = if (large) 40.sp else 32.sp
+    val inner = size.height - PAD_V * 2
+    val numberSize = if (large) 40.sp else if (inner < 54.dp) 28.sp else 32.sp
 
     // Height budget, so the bars can fill exactly what is left.
-    val inner = size.height - PAD_V * 2
-    val numberH = if (large) 60.dp else 52.dp
+    val numberH = if (large) 68.dp else if (inner < 54.dp) 44.dp else 52.dp
     // A one-row-high widget has no room for the title: just the numbers.
     val headerH = if (inner >= numberH + 26.dp) 26.dp else 0.dp
     var left = inner - headerH
@@ -151,15 +158,16 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
     left -= numberH * rows.size
 
     Column(GlanceModifier.fillMaxSize()) {
-        if (headerH > 0.dp) Header(spec.title, updated, colors, headerH)
+        if (headerH > 0.dp) Header(spec.title, updated.takeIf { size.width >= 200.dp }, colors, headerH)
         rows.forEach { row ->
             Row(GlanceModifier.fillMaxWidth().height(numberH), verticalAlignment = Alignment.CenterVertically) {
                 row.forEachIndexed { i, b ->
                     if (i > 0) Spacer(GlanceModifier.width(14.dp))
+                    val boxW = (size.width - PAD_H * 2 - 14.dp * (row.size - 1)) / row.size
                     Box(GlanceModifier.defaultWeight()) {
                         when (b) {
                             is Block.Stat -> Stat(b, colors, numberSize)
-                            is Block.Compare -> Compare(b, colors, numberSize, ring = if (large) 52.dp else 44.dp)
+                            is Block.Compare -> Compare(b, colors, numberSize, large, boxW)
                             else -> {}
                         }
                     }
@@ -179,9 +187,10 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
 @Composable
 private fun Header(title: String, updated: String?, colors: Colors, height: Dp) {
     Row(GlanceModifier.fillMaxWidth().height(height), verticalAlignment = Alignment.Top) {
-        Box(GlanceModifier.padding(top = 5.dp)) {
-            Box(GlanceModifier.width(7.dp).height(7.dp).cornerRadius(4.dp).background(colors.tone(Tone.ACCENT))) {}
-        }
+        Image(
+            ImageProvider(R.drawable.dot), null, GlanceModifier.padding(top = 5.dp).width(7.dp).height(12.dp),
+            colorFilter = ColorFilter.tint(colors.tone(Tone.ACCENT)),
+        )
         Spacer(GlanceModifier.width(7.dp))
         Text(
             title, modifier = GlanceModifier.defaultWeight(), maxLines = 1,
@@ -218,25 +227,34 @@ private fun Stat(b: Block.Stat, colors: Colors, size: TextUnit) {
     }
 }
 
-/** The number with a ring that fills up toward the reference (e.g. a usual week). */
+/**
+ * The number with a ring that fills up toward the reference (e.g. a usual week). Large widgets
+ * also say the reference in words; small ones keep a plain ring and leave out the unit if tight.
+ */
 @Composable
-private fun Compare(b: Block.Compare, colors: Colors, size: TextUnit, ring: Dp) {
+private fun Compare(b: Block.Compare, colors: Colors, size: TextUnit, large: Boolean, boxW: Dp) {
+    val ringSize = if (large) 52.dp else 34.dp
+    val ring = b.ratio != null && boxW >= ringSize + 60.dp
+    val room = boxW - if (ring) ringSize + 10.dp else 0.dp
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (b.ratio != null) {
-            Ring(b.ratio, colors.tone(if (b.tone == Tone.NONE) Tone.ACCENT else b.tone), colors, ring)
+        if (ring) {
+            Ring(b.ratio!!, colors.tone(if (b.tone == Tone.NONE) Tone.ACCENT else b.tone), colors, ringSize, showPercent = large)
             Spacer(GlanceModifier.width(10.dp))
         }
         Column(GlanceModifier.defaultWeight()) {
-            BigNumber(b.text, b.unit, colors.tone(b.tone), colors, size)
+            BigNumber(b.text, b.unit.takeIf { room >= 76.dp }, colors.tone(b.tone), colors, size)
             Spacer(GlanceModifier.height(3.dp))
+            Caption(b.label, colors)
             val ref = listOfNotNull(b.referenceText.takeIf { it.isNotBlank() }, b.referenceLabel).joinToString(" ")
-            Caption(if (ref.isBlank()) b.label else if (b.ratio != null) "of $ref" else "${b.label} · $ref", colors)
+            if (large && ref.isNotBlank()) {
+                Text("of $ref", maxLines = 1, style = TextStyle(color = colors.dim, fontSize = 11.sp))
+            }
         }
     }
 }
 
 @Composable
-private fun Ring(ratio: Double, color: GlanceColor, colors: Colors, size: Dp) {
+private fun Ring(ratio: Double, color: GlanceColor, colors: Colors, size: Dp, showPercent: Boolean) {
     val context = LocalContext.current
     val d = context.resources.displayMetrics.density
     val px = (size.value * d).toInt()
@@ -246,7 +264,7 @@ private fun Ring(ratio: Double, color: GlanceColor, colors: Colors, size: Dp) {
     Box(GlanceModifier.width(size).height(size), contentAlignment = Alignment.Center) {
         Image(ImageProvider(full), null, GlanceModifier.width(size).height(size), colorFilter = ColorFilter.tint(colors.track))
         Image(ImageProvider(part), null, GlanceModifier.width(size).height(size), colorFilter = ColorFilter.tint(color))
-        Text(
+        if (showPercent) Text(
             "${Math.round(ratio * 100)}%", maxLines = 1,
             style = TextStyle(color = colors.ink, fontSize = if (size >= 50.dp) 12.sp else 11.sp, fontWeight = FontWeight.Bold),
         )
@@ -304,7 +322,8 @@ private fun barsBitmap(values: List<Double>, w: Int, h: Int, density: Float, inc
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
     val n = values.size.coerceAtLeast(1)
     val slot = w.toFloat() / n
-    val barW = minOf(slot * 0.56f, 22f * density)
+    // Slimmer bars when the space is low, so a quiet day stays a small dot.
+    val barW = minOf(slot * 0.5f, 16f * density, h * 0.3f)
     val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
     values.forEachIndexed { i, v ->
         if (!include(i)) return@forEachIndexed
