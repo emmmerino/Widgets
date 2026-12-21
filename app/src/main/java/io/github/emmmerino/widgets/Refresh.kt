@@ -1,0 +1,41 @@
+package io.github.emmmerino.widgets
+
+import android.content.Context
+import androidx.glance.appwidget.updateAll
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+
+/** Fetches widgets.json every 30 minutes (when there is a network) and redraws every widget. */
+class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val error = Store.refresh(applicationContext)
+        RunLogWidget().updateAll(applicationContext)
+        Updater.checkInBackground(applicationContext)
+        // A network error is retried by WorkManager; a wrong key or missing setup waits for the next run.
+        return if (error != null && error.startsWith("No connection") && runAttemptCount < 3) Result.retry() else Result.success()
+    }
+
+    companion object {
+        private const val PERIODIC = "refresh-30min"
+        private const val NOW = "refresh-now"
+        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        fun schedule(c: Context) {
+            val req = PeriodicWorkRequestBuilder<RefreshWorker>(30, TimeUnit.MINUTES).setConstraints(online).build()
+            WorkManager.getInstance(c).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+        }
+
+        fun now(c: Context) {
+            val req = OneTimeWorkRequestBuilder<RefreshWorker>().setConstraints(online).build()
+            WorkManager.getInstance(c).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, req)
+        }
+    }
+}

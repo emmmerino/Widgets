@@ -1,0 +1,65 @@
+name: Build APK
+
+# Every change to main builds a signed APK and publishes it as a GitHub release (v<run number>).
+# The app checks these releases and offers the update. Pull requests only build, and attach the APK.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      # signing/release.p12 is the app's signing key, locked with the KEYSTORE_PASSWORD secret.
+      # Every version must be signed with it, or Android refuses to install it over the last one.
+      - name: Signing key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Add the KEYSTORE_PASSWORD secret (Settings > Secrets and variables > Actions): main needs the signing key so updates install over the old app."
+            exit 1
+          else
+            echo "No KEYSTORE_PASSWORD: building with a debug key (fine for trying out a pull request)."
+          fi
+
+      - name: Build
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/release/app-release.apk "run-log-widgets-1.$BUILD_NUMBER.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: run-log-widgets-1.${{ github.run_number }}
+          path: run-log-widgets-1.${{ github.run_number }}.apk
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$BUILD_NUMBER" "run-log-widgets-1.$BUILD_NUMBER.apk" \
+            --title "1.$BUILD_NUMBER" \
+            --notes "$(git log -1 --pretty=%s)" \
+            --target "$GITHUB_SHA"
