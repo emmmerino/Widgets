@@ -88,6 +88,8 @@ private class Colors(light: Palette, dark: Palette) {
     val ink = pick({ it.ink })
     val muted = pick({ it.muted })
     val dim = pick({ it.muted }, 0.45f)
+    val bar = pick({ it.muted }, 0.28f)
+    val track = pick({ it.muted }, 0.18f)
     fun tone(t: Tone, fallback: (Palette) -> Long = { it.ink }) = pick({ p -> p.tone(t, fallback(p)) })
 }
 
@@ -102,17 +104,21 @@ private fun Content(feed: Feed?, chosen: String?) {
     else actionStartActivity(Intent(context, MainActivity::class.java))
     val spec = feed?.widget(chosen)
 
+    // A soft gradient card (res/drawable/widget_bg.xml, light and dark), like run-log's cards.
     Box(
-        modifier = GlanceModifier.fillMaxSize().background(colors.surface).cornerRadius(20.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp).clickable(tap),
+        modifier = GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_bg)).cornerRadius(24.dp)
+            .padding(horizontal = PAD_H, vertical = PAD_V).clickable(tap),
     ) {
         when {
             spec == null -> Message(if (Store.isSetUp(context)) "Waiting for run-log…" else "Tap to connect to run-log", colors)
             // Until it is connected the widget shows example data, marked as such.
-            else -> Widget(spec, if (Store.isSetUp(context)) feed.updatedLabel() else "EXAMPLE", colors)
+            else -> Widget(spec, if (Store.isSetUp(context)) feed.updatedLabel() else "Example", colors)
         }
     }
 }
+
+private val PAD_H = 16.dp
+private val PAD_V = 14.dp
 
 @Composable
 private fun Message(text: String, colors: Colors) {
@@ -128,48 +134,40 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
     val bars = spec.blocks.filterIsInstance<Block.Bars>().firstOrNull()
     val texts = spec.blocks.filterIsInstance<Block.Text>()
     val wide = size.width >= 220.dp
-    val big = if (size.width >= 300.dp && size.height >= 150.dp) 34.sp else 28.sp
+    val large = size.width >= 300.dp && size.height >= 150.dp
+    val numberSize = if (large) 40.sp else 32.sp
 
     // Height budget, so the bars can fill exactly what is left.
-    val inner = size.height - 24.dp
-    val numberH = if (big == 34.sp) 64.dp else 58.dp
+    val inner = size.height - PAD_V * 2
+    val numberH = if (large) 60.dp else 52.dp
     // A one-row-high widget has no room for the title: just the numbers.
-    val headerH = if (inner >= numberH + 22.dp) 22.dp else 0.dp
+    val headerH = if (inner >= numberH + 26.dp) 26.dp else 0.dp
     var left = inner - headerH
     val rows: List<List<Block>> = when {
         numbers.isEmpty() -> emptyList()
         wide -> listOf(numbers.take(3))
         else -> numbers.map { listOf(it) }
-    }.let { all ->
-        val fit = maxOf(1, (left / numberH).toInt())
-        all.take(fit)
-    }
+    }.let { all -> all.take(maxOf(1, (left / numberH).toInt())) }
     left -= numberH * rows.size
 
     Column(GlanceModifier.fillMaxSize()) {
-        if (headerH > 0.dp) Row(GlanceModifier.fillMaxWidth().height(headerH), verticalAlignment = Alignment.Top) {
-            Text(
-                spec.title.uppercase(), modifier = GlanceModifier.defaultWeight(), maxLines = 1,
-                style = TextStyle(color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = CONDENSED),
-            )
-            if (updated != null) Text(updated, maxLines = 1, style = TextStyle(color = colors.dim, fontSize = 11.sp))
-        }
+        if (headerH > 0.dp) Header(spec.title, updated, colors, headerH)
         rows.forEach { row ->
-            Row(GlanceModifier.fillMaxWidth().height(numberH), verticalAlignment = Alignment.Top) {
+            Row(GlanceModifier.fillMaxWidth().height(numberH), verticalAlignment = Alignment.CenterVertically) {
                 row.forEachIndexed { i, b ->
-                    if (i > 0) Spacer(GlanceModifier.width(12.dp))
+                    if (i > 0) Spacer(GlanceModifier.width(14.dp))
                     Box(GlanceModifier.defaultWeight()) {
                         when (b) {
-                            is Block.Stat -> Stat(b, colors, big)
-                            is Block.Compare -> Compare(b, colors, big)
+                            is Block.Stat -> Stat(b, colors, numberSize)
+                            is Block.Compare -> Compare(b, colors, numberSize, ring = if (large) 52.dp else 44.dp)
                             else -> {}
                         }
                     }
                 }
             }
         }
-        if (bars != null && left >= 36.dp) {
-            Bars(bars, colors, left)
+        if (bars != null && left >= 34.dp) {
+            Bars(bars, colors, size.width - PAD_H * 2, left)
         } else if (texts.isNotEmpty() && left >= 18.dp) {
             texts.take(maxOf(1, (left / 18.dp).toInt())).forEach {
                 Text(it.text, maxLines = 1, style = TextStyle(color = colors.tone(it.tone) { p -> p.muted }, fontSize = 12.sp))
@@ -179,8 +177,23 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
 }
 
 @Composable
-private fun Label(text: String, colors: Colors) {
-    Text(text, maxLines = 1, style = TextStyle(color = colors.muted, fontSize = 11.sp, fontWeight = FontWeight.Medium))
+private fun Header(title: String, updated: String?, colors: Colors, height: Dp) {
+    Row(GlanceModifier.fillMaxWidth().height(height), verticalAlignment = Alignment.Top) {
+        Box(GlanceModifier.padding(top = 5.dp)) {
+            Box(GlanceModifier.width(7.dp).height(7.dp).cornerRadius(4.dp).background(colors.tone(Tone.ACCENT))) {}
+        }
+        Spacer(GlanceModifier.width(7.dp))
+        Text(
+            title, modifier = GlanceModifier.defaultWeight(), maxLines = 1,
+            style = TextStyle(color = colors.ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+        )
+        if (updated != null) Text(updated, maxLines = 1, style = TextStyle(color = colors.muted, fontSize = 11.sp))
+    }
+}
+
+@Composable
+private fun Caption(text: String, colors: Colors) {
+    Text(text, maxLines = 1, style = TextStyle(color = colors.muted, fontSize = 12.sp))
 }
 
 @Composable
@@ -189,8 +202,8 @@ private fun BigNumber(text: String, unit: String?, color: GlanceColor, colors: C
         NumberImage(text, color, size)
         if (!unit.isNullOrBlank()) {
             Text(
-                " $unit", modifier = GlanceModifier.padding(bottom = 3.dp), maxLines = 1,
-                style = TextStyle(color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                " $unit", modifier = GlanceModifier.padding(bottom = 2.dp), maxLines = 1,
+                style = TextStyle(color = colors.muted, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             )
         }
     }
@@ -199,68 +212,121 @@ private fun BigNumber(text: String, unit: String?, color: GlanceColor, colors: C
 @Composable
 private fun Stat(b: Block.Stat, colors: Colors, size: TextUnit) {
     Column {
-        Label(b.label, colors)
         BigNumber(b.text, b.unit, colors.tone(b.tone), colors, size)
-        if (!b.sub.isNullOrBlank()) Text(b.sub, maxLines = 1, style = TextStyle(color = colors.muted, fontSize = 11.sp))
+        Spacer(GlanceModifier.height(3.dp))
+        Caption(listOfNotNull(b.label.takeIf { it.isNotBlank() }, b.sub).joinToString(" · "), colors)
     }
 }
 
+/** The number with a ring that fills up toward the reference (e.g. a usual week). */
 @Composable
-private fun Compare(b: Block.Compare, colors: Colors, size: TextUnit) {
-    Column(GlanceModifier.fillMaxWidth()) {
-        Label(b.label, colors)
-        BigNumber(b.text, b.unit, colors.tone(b.tone), colors, size)
+private fun Compare(b: Block.Compare, colors: Colors, size: TextUnit, ring: Dp) {
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (b.ratio != null) {
-            LinearProgressIndicator(
-                progress = b.ratio.toFloat().coerceIn(0f, 1f),
-                modifier = GlanceModifier.fillMaxWidth().height(5.dp).cornerRadius(3.dp),
-                color = colors.tone(if (b.tone == Tone.NONE) Tone.ACCENT else b.tone),
-                backgroundColor = colors.sunk,
-            )
-            Spacer(GlanceModifier.height(3.dp))
+            Ring(b.ratio, colors.tone(if (b.tone == Tone.NONE) Tone.ACCENT else b.tone), colors, ring)
+            Spacer(GlanceModifier.width(10.dp))
         }
-        val ref = listOfNotNull(b.referenceText.takeIf { it.isNotBlank() }, b.referenceLabel).joinToString(" ")
-        if (ref.isNotBlank()) Text("of $ref", maxLines = 1, style = TextStyle(color = colors.muted, fontSize = 11.sp))
+        Column(GlanceModifier.defaultWeight()) {
+            BigNumber(b.text, b.unit, colors.tone(b.tone), colors, size)
+            Spacer(GlanceModifier.height(3.dp))
+            val ref = listOfNotNull(b.referenceText.takeIf { it.isNotBlank() }, b.referenceLabel).joinToString(" ")
+            Caption(if (ref.isBlank()) b.label else if (b.ratio != null) "of $ref" else "${b.label} · $ref", colors)
+        }
     }
 }
 
 @Composable
-private fun Bars(b: Block.Bars, colors: Colors, height: Dp) {
-    // A Glance row holds at most 10 children: show the most recent ten.
-    val start = maxOf(0, b.values.size - 10)
-    val values = b.values.drop(start)
-    val labels = b.labels.drop(start)
+private fun Ring(ratio: Double, color: GlanceColor, colors: Colors, size: Dp) {
+    val context = LocalContext.current
+    val d = context.resources.displayMetrics.density
+    val px = (size.value * d).toInt()
+    val stroke = size.value * d * 0.13f
+    val full = ringBitmap(px, stroke, 1f)
+    val part = ringBitmap(px, stroke, ratio.toFloat().coerceIn(0f, 1f))
+    Box(GlanceModifier.width(size).height(size), contentAlignment = Alignment.Center) {
+        Image(ImageProvider(full), null, GlanceModifier.width(size).height(size), colorFilter = ColorFilter.tint(colors.track))
+        Image(ImageProvider(part), null, GlanceModifier.width(size).height(size), colorFilter = ColorFilter.tint(color))
+        Text(
+            "${Math.round(ratio * 100)}%", maxLines = 1,
+            style = TextStyle(color = colors.ink, fontSize = if (size >= 50.dp) 12.sp else 11.sp, fontWeight = FontWeight.Bold),
+        )
+    }
+}
+
+/**
+ * The bars, drawn as pictures so they can have round ends: one for the ordinary days, one for the
+ * highlighted day, each tinted, so light and dark mode still work. A day with 0 is a small dot.
+ */
+@Composable
+private fun Bars(b: Block.Bars, colors: Colors, width: Dp, height: Dp) {
+    val context = LocalContext.current
+    val d = context.resources.displayMetrics.density
+    val values = b.values.takeLast(14)
+    val start = b.values.size - values.size
+    val labels = b.labels.drop(start).take(values.size)
     val highlight = b.highlight?.minus(start)
-    val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
-    // Short on room: leave out the bars' title so the bars themselves stay readable.
-    val title = b.label?.takeIf { height >= 60.dp }?.let { if (b.unit.isNullOrBlank()) it else "$it · ${b.unit}" }
-    val labelH = if (labels.isNotEmpty()) 14.dp else 0.dp
-    val titleH = if (title != null) 16.dp else 0.dp
-    val area = height - labelH - titleH - 6.dp
+    // A Glance row holds at most 10 children, so more than 10 days go without labels.
+    val labelH = if (labels.isNotEmpty() && labels.size <= 10 && height >= 50.dp) 16.dp else 0.dp
+    val gap = 8.dp
+    val area = height - labelH - gap
+    val w = (width.value * d).toInt()
+    val h = (area.value * d).toInt()
+    if (w <= 0 || h <= 0) return
     val hi = colors.tone(if (b.tone == Tone.NONE) Tone.ACCENT else b.tone)
 
     Column(GlanceModifier.fillMaxWidth()) {
-        Spacer(GlanceModifier.height(6.dp))
-        if (title != null) Text(title, modifier = GlanceModifier.height(titleH), maxLines = 1, style = TextStyle(color = colors.muted, fontSize = 11.sp, fontWeight = FontWeight.Medium))
-        Row(GlanceModifier.fillMaxWidth().height(area + labelH), verticalAlignment = Alignment.Bottom) {
-            values.forEachIndexed { i, v ->
-                Column(
-                    GlanceModifier.defaultWeight().padding(horizontal = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    val h = maxOf(2.dp, area * (v / max).toFloat())
-                    Box(GlanceModifier.fillMaxWidth().height(h).cornerRadius(3.dp).background(if (i == highlight) hi else colors.dim)) {}
-                    if (labels.isNotEmpty()) {
-                        Text(
-                            labels.getOrElse(i) { "" }, modifier = GlanceModifier.height(labelH), maxLines = 1,
-                            style = TextStyle(color = if (i == highlight) colors.ink else colors.muted, fontSize = 10.sp, textAlign = TextAlign.Center),
-                        )
-                    }
+        Spacer(GlanceModifier.height(gap))
+        Box(GlanceModifier.fillMaxWidth().height(area)) {
+            Image(ImageProvider(barsBitmap(values, w, h, d) { it != highlight }), null, GlanceModifier.fillMaxWidth().height(area), colorFilter = ColorFilter.tint(colors.bar))
+            if (highlight != null && highlight in values.indices) {
+                Image(ImageProvider(barsBitmap(values, w, h, d) { it == highlight }), null, GlanceModifier.fillMaxWidth().height(area), colorFilter = ColorFilter.tint(hi))
+            }
+        }
+        if (labelH > 0.dp) {
+            Row(GlanceModifier.fillMaxWidth().height(labelH), verticalAlignment = Alignment.Bottom) {
+                labels.forEachIndexed { i, l ->
+                    Text(
+                        l, modifier = GlanceModifier.defaultWeight(), maxLines = 1,
+                        style = TextStyle(
+                            color = if (i == highlight) colors.ink else colors.muted, fontSize = 10.sp, textAlign = TextAlign.Center,
+                            fontWeight = if (i == highlight) FontWeight.Bold else FontWeight.Normal,
+                        ),
+                    )
                 }
             }
         }
     }
+}
+
+private fun barsBitmap(values: List<Double>, w: Int, h: Int, density: Float, include: (Int) -> Boolean): Bitmap {
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
+    val n = values.size.coerceAtLeast(1)
+    val slot = w.toFloat() / n
+    val barW = minOf(slot * 0.56f, 22f * density)
+    val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
+    values.forEachIndexed { i, v ->
+        if (!include(i)) return@forEachIndexed
+        val bh = maxOf(barW, (h * (v / max)).toFloat())
+        val cx = slot * i + slot / 2
+        c.drawRoundRect(cx - barW / 2, h - bh, cx + barW / 2, h.toFloat(), barW / 2, barW / 2, paint)
+    }
+    return bmp
+}
+
+private fun ringBitmap(px: Int, stroke: Float, fraction: Float): Bitmap {
+    val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    if (fraction <= 0f) return bmp
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        style = Paint.Style.STROKE
+        strokeWidth = stroke
+        strokeCap = Paint.Cap.ROUND
+    }
+    val r = android.graphics.RectF(stroke / 2, stroke / 2, px - stroke / 2, px - stroke / 2)
+    Canvas(bmp).drawArc(r, -90f, 360f * fraction, false, paint)
+    return bmp
 }
 
 /**
@@ -291,7 +357,7 @@ private fun numberBitmap(context: Context, text: String, sizeSp: Float): Bitmap 
     // Tight around the glyphs, with the baseline at the bottom: digits have no descenders,
     // so the number sits on the same line as the unit next to it.
     val bounds = android.graphics.Rect().also { paint.getTextBounds(text, 0, text.length, it) }
-    val pad = (density).toInt()
+    val pad = density.toInt()
     val w = maxOf(1, kotlin.math.ceil(paint.measureText(text)).toInt() + pad)
     val h = maxOf(1, -bounds.top + maxOf(0, bounds.bottom) + pad * 2)
     val top = (-bounds.top + pad).toFloat()
