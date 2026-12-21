@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "updated": "2026-12-21T15:02Z",
+  "asOf": "2026-12-21",
+  "widgets": [
+    {
+      "id": "rolling7",
+      "title": "Rolling 7 days",
+      "blocks": [
+        { "type": "stat", "label": "Distance", "value": 18.8, "text": "18.8", "unit": "km" },
+        { "type": "compare", "label": "Training load", "value": 121, "text": "121", "unit": "TSS",
+          "reference": 273, "referenceText": "273", "referenceLabel": "usual week", "ratio": 0.44 },
+        { "type": "bars", "label": "Load per day", "unit": "TSS", "values": [0, 48, 0, 35, 0, 38, 0],
+          "labels": ["M", "T", "W", "T", "F", "S", "S"], "highlight": 6, "tone": "accent" }
+      ]
+    }
+  ]
+}

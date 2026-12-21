@@ -1,0 +1,72 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// GitHub Actions sets these: every build gets a higher version, so the app can tell when a newer one is out.
+val buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInt()
+// The signing key is signing/release.p12, locked with the KEYSTORE_PASSWORD repo secret.
+val keystorePassword = System.getenv("KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+
+android {
+    namespace = "io.github.emmmerino.widgets"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "io.github.emmmerino.widgets"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = buildNumber
+        versionName = "1.$buildNumber"
+        // Where the app looks for new versions (GitHub releases of this repo).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "RELEASES_API", "\"https://api.github.com/repos/emmmerino/Widgets/releases/latest\"")
+    }
+
+    signingConfigs {
+        create("release") {
+            if (keystorePassword != null) {
+                storeFile = rootProject.file("signing/release.p12")
+                storeType = "pkcs12"
+                storePassword = keystorePassword
+                keyAlias = "runlog"
+                keyPassword = keystorePassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            // Without the password (a pull request, or a build on your own computer) the debug key is used.
+            signingConfig = if (keystorePassword != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.glance:glance-appwidget:1.1.1")
+    implementation("androidx.datastore:datastore-preferences:1.1.3")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation(platform("androidx.compose:compose-bom:2025.02.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.foundation:foundation")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}

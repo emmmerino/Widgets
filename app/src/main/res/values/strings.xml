@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Run Log Widgets</string>
+    <string name="widget_name">Run Log</string>
+    <string name="widget_description">Siffror från run-log, t.ex. rullande 7 och training load</string>
+</resources>
