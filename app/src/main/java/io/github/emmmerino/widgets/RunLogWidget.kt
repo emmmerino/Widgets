@@ -174,7 +174,7 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
                 }
             }
         }
-        if (bars != null && left >= 34.dp) {
+        if (bars != null && left >= 28.dp) {
             Bars(bars, colors, size.width - PAD_H * 2, left)
         } else if (texts.isNotEmpty() && left >= 18.dp) {
             texts.take(maxOf(1, (left / 18.dp).toInt())).forEach {
@@ -247,7 +247,7 @@ private fun Compare(b: Block.Compare, colors: Colors, size: TextUnit, large: Boo
             Caption(b.label, colors)
             val ref = listOfNotNull(b.referenceText.takeIf { it.isNotBlank() }, b.referenceLabel).joinToString(" ")
             if (large && ref.isNotBlank()) {
-                Text("of $ref", maxLines = 1, style = TextStyle(color = colors.dim, fontSize = 11.sp))
+                Text(ref, maxLines = 1, style = TextStyle(color = colors.dim, fontSize = 10.sp))
             }
         }
     }
