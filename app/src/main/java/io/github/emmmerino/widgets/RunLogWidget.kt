@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -107,7 +106,7 @@ private fun Content(feed: Feed?, chosen: String?) {
     val context = LocalContext.current
     val colors = Colors(feed?.light ?: Palette.LIGHT, feed?.dark ?: Palette.DARK)
     val url = if (Store.isSetUp(context)) Store.appUrl(context) else null
-    val tap: Action = if (url != null) actionStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    val tap: Action = if (url != null) actionStartActivity(siteIntent(context, url))
     else actionStartActivity(Intent(context, MainActivity::class.java))
     val spec = feed?.widget(chosen)
 
@@ -117,9 +116,9 @@ private fun Content(feed: Feed?, chosen: String?) {
             .padding(horizontal = PAD_H, vertical = PAD_V).clickable(tap),
     ) {
         when {
-            spec == null -> Message(if (Store.isSetUp(context)) "Waiting for run-log…" else "Tap to connect to run-log", colors)
+            spec == null -> Message(if (Store.isSetUp(context)) Brand.widgetWaiting else Brand.widgetConnect, colors)
             // Until it is connected the widget shows example data, marked as such.
-            else -> Widget(spec, if (Store.isSetUp(context)) feed.updatedLabel() else "Example", colors)
+            else -> Widget(spec, if (Store.isSetUp(context)) feed.updatedLabel() else Brand.example, colors)
         }
     }
 }

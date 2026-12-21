@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The widget card: På håret's white blocks with a hint of its mint-to-peach field. -->
+<resources>
+    <color name="widget_bg_start">#FFF0F8F6</color>
+    <color name="widget_bg_end">#FFFDF4EE</color>
+</resources>

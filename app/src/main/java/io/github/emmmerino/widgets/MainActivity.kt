@@ -65,19 +65,30 @@ class MainActivity : ComponentActivity() {
         handleSetupLink(intent)
     }
 
-    /** runlogwidgets://setup?url=...&key=... from run-log's /widgets/setup page. */
+    /**
+     * <setup scheme>://setup?url=...&key=... from the site: runlogwidgets:// from run-log's Connect button,
+     * paharet-widget:// (key only) from "Lägg till widget" in På håret, which also puts a widget on the
+     * home screen right away when there is none yet.
+     */
     private fun handleSetupLink(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != "runlogwidgets" || data.host != "setup") return
-        val url = data.getQueryParameter("url")
+        if (data.scheme != BuildConfig.SETUP_SCHEME || data.host != "setup") return
+        val url = data.getQueryParameter("url")?.takeIf { it.isNotBlank() } ?: BuildConfig.SITE_URL.takeIf { !Brand.manualSetup }
         val key = data.getQueryParameter("key")
         if (url.isNullOrBlank() || key.isNullOrBlank()) {
-            linkMessage.value = "The link was missing the address or the key."
+            linkMessage.value = Brand.linkMissing
             return
         }
         Store.save(this, url, key)
-        linkMessage.value = "Connected to ${Store.baseUrl(this)}"
+        linkMessage.value = Brand.connected(Store.baseUrl(this))
         RefreshWorker.now(this)
+        if (!Brand.manualSetup) {
+            val awm = AppWidgetManager.getInstance(this)
+            val placed = awm.getAppWidgetIds(ComponentName(this, RunLogWidgetReceiver::class.java)).isNotEmpty()
+            if (!placed && awm.isRequestPinAppWidgetSupported) {
+                awm.requestPinAppWidget(ComponentName(this, RunLogWidgetReceiver::class.java), null, null)
+            }
+        }
     }
 }
 
@@ -101,37 +112,36 @@ private fun Screen(linkMessage: String?) {
             .verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Run Log Widgets", style = MaterialTheme.typography.headlineMedium)
+        Text(Brand.title, style = MaterialTheme.typography.headlineMedium)
         if (linkMessage != null) Text(linkMessage, color = MaterialTheme.colorScheme.primary)
 
-        Section("run-log") {
-            Text(
-                "Easiest: open run-log on this phone, go to /widgets/setup and tap Connect widgets. Or fill in the address and key here.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Button(onClick = { context.startActivity(siteIntent(context)) }) { Text(Brand.openSite) }
+
+        Section(Brand.siteName) {
+            Text(Brand.connectHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
+            if (Brand.manualSetup) OutlinedTextField(
                 url, { url = it }, label = { Text("Address") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             )
-            OutlinedTextField(
+            if (Brand.manualSetup) OutlinedTextField(
                 key, { key = it }, label = { Text("WIDGET_KEY") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
             )
             Spacer(Modifier.height(10.dp))
             Button(onClick = { Store.save(context, url, key); url = Store.baseUrl(context); fetch() }, enabled = !status.loading) {
-                Text(if (status.loading) "Fetching…" else "Save and fetch")
+                Text(if (status.loading) Brand.fetching else Brand.saveAndFetch)
             }
             Spacer(Modifier.height(6.dp))
-            val okText = if (status.lastOk > 0) "Last fetched " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(status.lastOk)) else "Not fetched yet"
+            val okText = if (status.lastOk > 0) Brand.lastFetched(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(status.lastOk))) else Brand.notFetched
             Text(okText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             status.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         }
 
-        Section("Widgets") {
+        Section(Brand.widgets) {
             val widgets = feed?.widgets.orEmpty()
             if (widgets.isEmpty()) {
-                Text("None yet: they show up here once run-log answers.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Brand.noWidgets, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             widgets.forEach { w ->
                 Spacer(Modifier.height(8.dp))
@@ -140,14 +150,14 @@ private fun Screen(linkMessage: String?) {
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Add one: long-press the home screen, Widgets, Run Log. Long-press a placed widget and choose Settings to pick which one it shows. It refreshes every 30 minutes; a tap opens run-log.",
+                Brand.addHelp,
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val awm = AppWidgetManager.getInstance(context)
             if (awm.isRequestPinAppWidgetSupported) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { awm.requestPinAppWidget(ComponentName(context, RunLogWidgetReceiver::class.java), null, null) }) {
-                    Text("Add to home screen")
+                    Text(Brand.addToHome)
                 }
             }
         }
@@ -167,15 +177,15 @@ private fun UpdateSection() {
 
     LaunchedEffect(Unit) { release = Updater.latest(); checked = true }
 
-    Section("Version") {
-        Text("You have ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+    Section(Brand.version) {
+        Text(Brand.youHave(BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
         val r = release
         when {
-            !checked -> Text("Checking for updates…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            r == null -> Text("Couldn't reach GitHub releases.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            r.build <= Updater.currentBuild -> Text("Up to date.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            !checked -> Text(Brand.checking, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            r == null -> Text(Brand.noGithub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            r.build <= Updater.currentBuild -> Text(Brand.upToDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> {
-                Text("${r.name} is out.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                Text(Brand.isOut(r.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 if (r.notes.isNotBlank()) Text(r.notes.take(400), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -185,10 +195,10 @@ private fun UpdateSection() {
                         progress = 0f
                         scope.launch {
                             runCatching { Updater.downloadAndInstall(context, r) { progress = it } }
-                                .onFailure { error = it.message ?: "Download failed" }
+                                .onFailure { error = it.message ?: Brand.downloadFailed }
                             progress = null
                         }
-                    }) { Text(if (Updater.canInstall(context)) "Install update" else "Allow installs, then tap again") }
+                    }) { Text(if (Updater.canInstall(context)) Brand.installUpdate else Brand.allowInstalls) }
                 }
                 progress?.let { Spacer(Modifier.height(8.dp)); LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth()) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

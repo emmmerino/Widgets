@@ -24,6 +24,24 @@ android {
         buildConfigField("String", "RELEASES_API", "\"https://api.github.com/repos/emmmerino/Widgets/releases/latest\"")
     }
 
+    // One app per site: each opens its site in full screen (a Trusted Web Activity) and has the site's
+    // home screen widgets. What differs is set here and in src/<flavor>/ (Brand.kt, names, icon, colours).
+    // Both are signed with the same key and published in the same release (.github/workflows/build.yml).
+    flavorDimensions += "site"
+    productFlavors {
+        create("runlog") {
+            dimension = "site"
+            // The first app's id, so it updates in place over Run Log Widgets and the placed widgets stay.
+            applicationId = "io.github.emmmerino.widgets"
+            site("https://run-log.emmmetswe.workers.dev", setupScheme = "runlogwidgets", apkName = "run-log")
+        }
+        create("paharet") {
+            dimension = "site"
+            applicationId = "app.paharet"
+            site("https://paharet.app", setupScheme = "paharet-widget", apkName = "paharet")
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (keystorePassword != null) {
@@ -57,6 +75,8 @@ android {
 }
 
 dependencies {
+    // The Trusted Web Activity launcher (opens the site in Chrome without an address bar).
+    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.5.0")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.datastore:datastore-preferences:1.1.3")
@@ -69,4 +89,14 @@ dependencies {
 
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}
+
+/** The site this app opens and gets its widgets from, the link scheme its Connect button uses, and the APK's name in releases. */
+fun com.android.build.api.dsl.ApplicationProductFlavor.site(url: String, setupScheme: String, apkName: String) {
+    buildConfigField("String", "SITE_URL", "\"$url\"")
+    buildConfigField("String", "SETUP_SCHEME", "\"$setupScheme\"")
+    buildConfigField("String", "APK_NAME", "\"$apkName\"")
+    manifestPlaceholders["siteUrl"] = url
+    manifestPlaceholders["siteHost"] = url.removePrefix("https://")
+    manifestPlaceholders["setupScheme"] = setupScheme
 }

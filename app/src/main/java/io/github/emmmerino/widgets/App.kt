@@ -8,8 +8,9 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(Updater.CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(Updater.CHANNEL, Brand.updatesChannel, NotificationManager.IMPORTANCE_DEFAULT)
         )
         RefreshWorker.schedule(this)
+        addSettingsShortcut(this)
     }
 }
