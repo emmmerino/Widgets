@@ -132,8 +132,9 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
 
     // Height budget, so the bars can fill exactly what is left.
     val inner = size.height - 24.dp
-    val headerH = 22.dp
-    val numberH = if (big == 34.sp) 74.dp else 66.dp
+    val numberH = if (big == 34.sp) 64.dp else 58.dp
+    // A one-row-high widget has no room for the title: just the numbers.
+    val headerH = if (inner >= numberH + 22.dp) 22.dp else 0.dp
     var left = inner - headerH
     val rows: List<List<Block>> = when {
         numbers.isEmpty() -> emptyList()
@@ -146,7 +147,7 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
     left -= numberH * rows.size
 
     Column(GlanceModifier.fillMaxSize()) {
-        Row(GlanceModifier.fillMaxWidth().height(headerH), verticalAlignment = Alignment.Top) {
+        if (headerH > 0.dp) Row(GlanceModifier.fillMaxWidth().height(headerH), verticalAlignment = Alignment.Top) {
             Text(
                 spec.title.uppercase(), modifier = GlanceModifier.defaultWeight(), maxLines = 1,
                 style = TextStyle(color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium, fontFamily = CONDENSED),
@@ -167,7 +168,7 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
                 }
             }
         }
-        if (bars != null && left >= 46.dp) {
+        if (bars != null && left >= 36.dp) {
             Bars(bars, colors, left)
         } else if (texts.isNotEmpty() && left >= 18.dp) {
             texts.take(maxOf(1, (left / 18.dp).toInt())).forEach {
