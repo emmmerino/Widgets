@@ -1,7 +1,8 @@
-name: Build APK
+name: Build APKs
 
-# Every change to main builds a signed APK and publishes it as a GitHub release (v<run number>).
-# The app checks these releases and offers the update. Pull requests only build, and attach the APK.
+# Every change to main builds both signed APKs (Run Log and På håret) and publishes them as one GitHub
+# release (v<run number>). The apps check these releases and offer the update. Pull requests only build,
+# and attach the APKs.
 on:
   push:
     branches: [main]
@@ -44,22 +45,33 @@ jobs:
           fi
 
       - name: Build
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon assembleRunlogRelease assemblePaharetRelease
 
-      - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk "run-log-widgets-1.$BUILD_NUMBER.apk"
+      # One release holds both apps. Each app picks its own APK from it (Updater.kt, BuildConfig.APK_NAME).
+      # The copies without a version number (run-log.apk, paharet.apk) are what the app store links to:
+      # github.com/emmmerino/Widgets/releases/latest/download/paharet.apk is always the newest.
+      - name: Name the APKs
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/runlog/release/app-runlog-release.apk "out/run-log-1.$BUILD_NUMBER.apk"
+          cp app/build/outputs/apk/paharet/release/app-paharet-release.apk "out/paharet-1.$BUILD_NUMBER.apk"
+          cp "out/run-log-1.$BUILD_NUMBER.apk" out/run-log.apk
+          cp "out/paharet-1.$BUILD_NUMBER.apk" out/paharet.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: run-log-widgets-1.${{ github.run_number }}
-          path: run-log-widgets-1.${{ github.run_number }}.apk
+          name: apks-1.${{ github.run_number }}
+          path: out/*-1.*.apk
 
       - name: Publish release
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+        # run-log first and on its own: Run Log Widgets 1.13 and older take the first .apk in the release.
         run: |
-          gh release create "v$BUILD_NUMBER" "run-log-widgets-1.$BUILD_NUMBER.apk" \
+          gh release create "v$BUILD_NUMBER" "out/run-log-1.$BUILD_NUMBER.apk" \
             --title "1.$BUILD_NUMBER" \
             --notes "$(git log -1 --pretty=%s)" \
             --target "$GITHUB_SHA"
+          gh release upload "v$BUILD_NUMBER" "out/paharet-1.$BUILD_NUMBER.apk"
+          gh release upload "v$BUILD_NUMBER" out/run-log.apk out/paharet.apk

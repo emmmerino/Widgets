@@ -48,11 +48,11 @@ class ConfigureActivity : ComponentActivity() {
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Show in this widget", style = MaterialTheme.typography.headlineMedium)
+                    Text(Brand.chooseTitle, style = MaterialTheme.typography.headlineMedium)
                     val widgets = feed?.widgets.orEmpty()
                     if (widgets.isEmpty()) {
                         Text(
-                            if (Store.isSetUp(this@ConfigureActivity)) "Fetching from run-log…" else "Connect to run-log in the Run Log Widgets app first. The widget will show the first one meanwhile.",
+                            if (Store.isSetUp(this@ConfigureActivity)) Brand.chooseFetching else Brand.chooseConnectFirst,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

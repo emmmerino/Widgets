@@ -1,43 +1,60 @@
-# Run Log Widgets
+# Run Log and På håret for Android
 
-Android home screen widgets for [run-log](https://github.com/emmmerino/run-log). Run Log itself stays
-a PWA (Android doesn't let a PWA have home screen widgets); this small app only draws widgets.
+Two Android apps from one codebase (product flavors in `app/build.gradle.kts`):
 
-It fetches `widgets.json` from run-log's `/api/widgets` every 30 minutes and draws each widget from
-it, in run-log's colours (light or dark with the phone) and its Barlow Condensed numbers. **A new
-widget or a changed layout is a change in run-log only** (`sync/widgets.py`, see run-log's
-`docs/widgets.md`): this app doesn't need an update for that. A tap on a widget opens run-log.
+| flavor | app | opens | package |
+|---|---|---|---|
+| `runlog` | Run Log | [run-log](https://github.com/emmmerino/run-log) | `io.github.emmmerino.widgets` (the first app's id, so it updates in place) |
+| `paharet` | På håret | [paharet.app](https://paharet.app) ([daily-battle](https://github.com/emmmerino/daily-battle)) | `app.paharet` |
+
+Each app's icon opens its site in full screen as a Trusted Web Activity (Chrome without an address
+bar: the site's `/.well-known/assetlinks.json` names the package and the signing key). So the site
+itself updates as before, sign-in and notifications are the site's own, and only the widgets are native.
+
+The widgets fetch `widgets.json` from the site's `/api/widgets` every 30 minutes and draw each widget
+from it, in the site's colours (light or dark with the phone). **A new widget or a changed layout is a
+change in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`; På håret: `src/widgets.js`).
+A tap on a widget opens the app.
 
 ```
 app/src/main/java/.../Feed.kt          reads widgets.json (stat, compare, bars and text blocks; unknown ones are skipped)
 app/src/main/java/.../RunLogWidget.kt  the widget (Jetpack Glance): lays out the blocks for its size
-app/src/main/java/.../Store.kt         run-log address and key, the last widgets.json (kept, so it works offline)
+app/src/main/java/.../Site.kt          the site in full screen, and the icon's long-press shortcut to MainActivity
+app/src/main/java/.../Store.kt         site address and key, the last widgets.json (kept, so it works offline)
 app/src/main/java/.../Refresh.kt       fetch every 30 minutes (WorkManager)
 app/src/main/java/.../ConfigureActivity.kt  when you place a widget: which one it shows
-app/src/main/java/.../MainActivity.kt  the app: connection, the widgets run-log offers, updates
+app/src/main/java/.../MainActivity.kt  widget connection and updates (long-press the app icon)
 app/src/main/java/.../Updater.kt       self-update from this repo's GitHub releases
-app/src/main/assets/sample-widgets.json  example data shown until it is connected
-.github/workflows/build.yml            builds the signed APK; on main also publishes it as a release
-.github/workflows/previews.yml         pull requests: draws the widget in an emulator (artifact "widget-previews")
-signing/release.p12                    the signing key, locked with the KEYSTORE_PASSWORD secret
+app/src/<flavor>/                      Brand.kt (texts, colours), names, icon, example data
+.github/workflows/build.yml            builds both signed APKs; on main also publishes them as one release
+.github/workflows/previews.yml         pull requests: draws both apps' widgets in an emulator ("widget-previews")
+signing/release.p12                    the signing key (both apps), locked with the KEYSTORE_PASSWORD secret
 ```
+
+Connecting the widget: run-log's **Connect** (Goals) opens `runlogwidgets://setup?url=...&key=...`;
+På håret's **Lägg till widget** (Profil, shown only in the app) opens `paharet-widget://setup?key=...`,
+and the app then puts a widget on the home screen.
+
+The APKs: `releases/latest/download/run-log.apk` and `.../paharet.apk` are always the newest, and the
+app store (emanuel.dad) links there.
 
 ## Install (once per phone)
 
-1. On the phone, open the newest release under **Releases** in this repo and download
-   `run-log-widgets-1.N.apk`.
+1. On the phone, open the newest release under **Releases** in this repo (or the app store) and download
+   `run-log.apk` or `paharet.apk`.
 2. Open it. Android asks to allow installs from your browser ("unknown sources"): allow, install.
-3. Open **Run Log** (the PWA), go to **Goals** and tap **Connect** under Home screen widgets. The widget
-   app opens with the address and key filled in. (Or type them in the widget app yourself.)
-4. Long-press the home screen > **Widgets** > **Run Log**, or tap **Add to home screen** in the app.
+3. Open the app. Run Log: go to **Goals** and tap **Connect** under Home screen widgets (or long-press the
+   app icon > Widgets and updates, and type in the address and key). På håret: sign in, go to **Profil**
+   and tap **Lägg till widget**.
+4. Long-press the home screen > **Widgets** > the app, or tap **Add to home screen** in the app.
 
 New phone: same steps. Nothing else moves.
 
 ## Updates
 
 Every change merged to `main` builds a new version (GitHub Actions) and publishes it as a release.
-The app checks once a day and shows a notification; open the app and tap **Install update**. The
-first time, Android asks to allow installs from Run Log Widgets.
+The apps check once a day and show a notification; tap it and then **Install update**. The
+first time, Android asks to allow installs from the app.
 
 ## Setup in GitHub (once)
 

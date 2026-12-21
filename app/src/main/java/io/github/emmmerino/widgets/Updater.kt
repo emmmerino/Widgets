@@ -45,7 +45,8 @@ object Updater {
                 val build = o.optString("tag_name").removePrefix("v").toIntOrNull() ?: return@runCatching null
                 val assets = o.optJSONArray("assets") ?: return@runCatching null
                 val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                    .firstOrNull { it.optString("name").endsWith(".apk") } ?: return@runCatching null
+                    // One release holds every app's APK (run-log-1.N.apk, paharet-1.N.apk): pick this app's.
+                    .firstOrNull { it.optString("name").let { n -> n.startsWith(BuildConfig.APK_NAME + "-") && n.endsWith(".apk") } } ?: return@runCatching null
                 Release(build, o.optString("name").ifBlank { "1.$build" }, apk.getString("browser_download_url"), o.optString("body"))
             } finally {
                 conn.disconnect()
@@ -69,9 +70,9 @@ object Updater {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = NotificationCompat.Builder(c, CHANNEL)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Run Log Widgets ${r.name} is out")
-            .setContentText("Tap to install the update")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(Brand.notifyTitle(r.name))
+            .setContentText(Brand.notifyText)
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
@@ -93,7 +94,7 @@ object Updater {
     suspend fun downloadAndInstall(c: Context, r: Release, progress: (Float) -> Unit) {
         val file = withContext(Dispatchers.IO) {
             val dir = File(c.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
-            val out = File(dir, "run-log-widgets-${r.build}.apk")
+            val out = File(dir, "${BuildConfig.APK_NAME}-${r.build}.apk")
             var url = URL(r.apkUrl)
             var conn: HttpURLConnection
             var hops = 0

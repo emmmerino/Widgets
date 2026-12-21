@@ -25,10 +25,10 @@ import androidx.compose.ui.unit.sp
 val Barlow = FontFamily(Font(R.font.barlow_condensed_semibold, FontWeight.SemiBold))
 val Figtree = FontFamily(Font(R.font.figtree))
 
-/** run-log's look: its colours (light and dark), Barlow Condensed headings, Figtree text. */
+/** The site's look (Brand: run-log's or På håret's colours, light and dark), Barlow Condensed headings, Figtree text. */
 @Composable
 fun RunLogTheme(content: @Composable () -> Unit) {
-    val p = if (isSystemInDarkTheme()) Palette.DARK else Palette.LIGHT
+    val p = if (isSystemInDarkTheme()) Brand.dark else Brand.light
     val scheme = (if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()).copy(
         primary = Color(p.accent), onPrimary = if (isSystemInDarkTheme()) Color(0xFF1A0D06) else Color.White,
         background = Color(p.bg), onBackground = Color(p.ink),

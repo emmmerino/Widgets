@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Run Log</string>
+    <string name="widget_name">Run Log</string>
+    <string name="widget_description">Siffror från run-log, t.ex. rullande 7 och training load</string>
+    <!-- Android checks run-log's /.well-known/assetlinks.json against this before it opens the site without an address bar. -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://run-log.emmmetswe.workers.dev\"}}]</string>
+</resources>
