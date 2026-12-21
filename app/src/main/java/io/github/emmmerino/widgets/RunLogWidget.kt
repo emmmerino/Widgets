@@ -232,7 +232,8 @@ private fun Bars(b: Block.Bars, colors: Colors, height: Dp) {
     val labels = b.labels.drop(start)
     val highlight = b.highlight?.minus(start)
     val max = values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
-    val title = b.label?.let { if (b.unit.isNullOrBlank()) it else "$it · ${b.unit}" }
+    // Short on room: leave out the bars' title so the bars themselves stay readable.
+    val title = b.label?.takeIf { height >= 60.dp }?.let { if (b.unit.isNullOrBlank()) it else "$it · ${b.unit}" }
     val labelH = if (labels.isNotEmpty()) 14.dp else 0.dp
     val titleH = if (title != null) 16.dp else 0.dp
     val area = height - labelH - titleH - 6.dp
