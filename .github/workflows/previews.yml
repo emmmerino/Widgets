@@ -53,3 +53,7 @@ jobs:
         with:
           name: widget-previews
           path: previews/
+      # Also in the log as base64, for tools that can read logs but not artifacts.
+      - name: Previews in the log
+        if: always()
+        run: for f in previews/*.png; do echo "PNG $(basename "$f") $(base64 -w0 "$f")"; done
