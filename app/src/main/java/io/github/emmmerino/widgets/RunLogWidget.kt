@@ -174,7 +174,7 @@ private fun Widget(spec: WidgetSpec, updated: String?, colors: Colors) {
                 }
             }
         }
-        if (bars != null && left >= 28.dp) {
+        if (bars != null && left >= 34.dp) {
             Bars(bars, colors, size.width - PAD_H * 2, left)
         } else if (texts.isNotEmpty() && left >= 18.dp) {
             texts.take(maxOf(1, (left / 18.dp).toInt())).forEach {
