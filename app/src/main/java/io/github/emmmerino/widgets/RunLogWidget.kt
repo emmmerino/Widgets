@@ -5,6 +5,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Typeface
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,6 +28,7 @@ import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.LinearProgressIndicator
@@ -110,6 +113,14 @@ private fun Content(feed: Feed?, chosen: String?) {
     else actionStartActivity(Intent(context, MainActivity::class.java))
     val spec = feed?.widget(chosen)
 
+    val ready = Store.isSetUp(context)
+    if (spec?.art != null) {
+        Box(GlanceModifier.fillMaxSize().cornerRadius(24.dp).clickable(tap)) {
+            ArtImage(spec, spec.art, feed, if (ready) feed.updatedLabel() else Brand.example, example = !ready)
+        }
+        return
+    }
+
     // A soft gradient card (res/drawable/widget_bg.xml, light and dark), like run-log's cards.
     Box(
         modifier = GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_bg)).cornerRadius(24.dp)
@@ -122,6 +133,42 @@ private fun Content(feed: Feed?, chosen: String?) {
         }
     }
 }
+
+/** The widget as one picture (ArtPainter), in light and in dark; the launcher shows the right one. */
+@Composable
+private fun ArtImage(spec: WidgetSpec, art: Art, feed: Feed, note: String?, example: Boolean) {
+    val context = LocalContext.current
+    val size = LocalSize.current
+    val w = size.width.value
+    val h = size.height.value
+    val screen = context.resources.displayMetrics
+    // Android refuses a widget whose pictures take more than 1.5 screens of memory in all: that is two
+    // modes, for both portrait and landscape. A very large widget is drawn a little coarser instead.
+    val most = 0.3f * screen.widthPixels * screen.heightPixels
+    val scale = minOf(screen.density, kotlin.math.sqrt(most / (w * h).coerceAtLeast(1f)))
+    val fonts = ArtFonts(
+        font(context, R.font.barlow_condensed_semibold), font(context, R.font.figtree), font(context, R.font.quicksand_bold),
+    )
+    val views = RemoteViews(context.packageName, R.layout.widget_art)
+    val said = spec.spoken()
+    for ((id, night) in listOf(R.id.art_day to false, R.id.art_night to true)) {
+        views.setImageViewBitmap(id, ArtPainter(fonts, if (night) feed.dark else feed.light, night, w, h, note, example).draw(art, scale))
+        views.setContentDescription(id, said)
+    }
+    AndroidRemoteViews(views, GlanceModifier.fillMaxSize())
+}
+
+private fun font(context: Context, id: Int): Typeface = ResourcesCompat.getFont(context, id) ?: Typeface.DEFAULT_BOLD
+
+/** What a screen reader says for the picture: the title and the same numbers as in the blocks. */
+private fun WidgetSpec.spoken(): String = (listOf(title) + blocks.mapNotNull {
+    when (it) {
+        is Block.Stat -> listOfNotNull(it.text, it.unit, it.label, it.sub).joinToString(" ")
+        is Block.Compare -> listOfNotNull(it.label, it.text, it.unit, it.referenceLabel, it.referenceText).joinToString(" ")
+        is Block.Text -> it.text
+        is Block.Bars -> null
+    }
+}).joinToString(". ")
 
 private val PAD_H = 16.dp
 private val PAD_V = 14.dp

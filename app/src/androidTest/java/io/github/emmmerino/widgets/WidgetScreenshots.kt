@@ -8,6 +8,7 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.glance.ExperimentalGlanceApi
 import androidx.glance.appwidget.compose
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -40,11 +41,13 @@ class WidgetScreenshots {
     fun render() = runBlocking {
         val base = InstrumentationRegistry.getInstrumentation().targetContext
         Store.save(base, "https://run-log.example", "test-key")
+        // Every widget in the example data.
+        val ids = Store.feed(base).value!!.widgets.map { it.id }
         val out = File(base.getExternalFilesDir(null), "previews").apply { mkdirs() }
         for (night in listOf(false, true)) {
             val ctx = themed(base, night)
-            for ((name, size) in sizes) {
-                val rv = RunLogWidget().compose(ctx, size = size)
+            for ((id, name, size) in ids.flatMap { id -> sizes.map { Triple(id, it.first, it.second) } }) {
+                val rv = RunLogWidget().compose(ctx, size = size, state = preferencesOf(RunLogWidget.WIDGET_ID to id))
                 val bmp = withContext(Dispatchers.Main) {
                     val d = ctx.resources.displayMetrics.density
                     val w = (size.width.value * d).toInt()
@@ -62,7 +65,7 @@ class WidgetScreenshots {
                         frame.draw(c)
                     }
                 }
-                File(out, "${if (night) "dark" else "light"}-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                File(out, "${if (night) "dark" else "light"}-$id-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which of the two pictures in layout/widget_art.xml shows. -->
+<resources>
+    <style name="WidgetArtDay"><item name="android:visibility">gone</item></style>
+    <style name="WidgetArtNight"><item name="android:visibility">visible</item></style>
+</resources>
