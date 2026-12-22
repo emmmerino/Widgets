@@ -12,13 +12,17 @@ bar: the site's `/.well-known/assetlinks.json` names the package and the signing
 itself updates as before, sign-in and notifications are the site's own, and only the widgets are native.
 
 The widgets fetch `widgets.json` from the site's `/api/widgets` every 30 minutes and draw each widget
-from it, in the site's colours (light or dark with the phone). **A new widget or a changed layout is a
+from it, in the site's colours (light or dark with the phone): Run Log as a running track where one lap is a
+usual week, På håret as its raised blocks, podium and fire. **A new widget or a changed layout is a
 change in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`; På håret: `src/widgets.js`).
 A tap on a widget opens the app.
 
 ```
 app/src/main/java/.../Feed.kt          reads widgets.json (stat, compare, bars and text blocks; unknown ones are skipped)
-app/src/main/java/.../RunLogWidget.kt  the widget (Jetpack Glance): lays out the blocks for its size
+app/src/main/java/.../RunLogWidget.kt  the widget (Jetpack Glance): the picture if the widget has "art", else its blocks
+app/src/main/java/.../Art.kt           reads "art": track (Run Log), tiles and podium (På håret)
+app/src/main/java/.../ArtPainter.kt    draws them for the widget's size, once for light and once for dark
+app/src/main/java/.../SvgIcon.kt       draws the icons the site sends as SVG
 app/src/main/java/.../Site.kt          the site in full screen, and the icon's long-press shortcut to MainActivity
 app/src/main/java/.../Store.kt         site address and key, the last widgets.json (kept, so it works offline)
 app/src/main/java/.../Refresh.kt       fetch every 30 minutes (WorkManager)
@@ -62,6 +66,10 @@ The build signs the app with `signing/release.p12`. Its password goes in a repo 
 Settings > Secrets and variables > Actions > New repository secret, name `KEYSTORE_PASSWORD`.
 Every version must be signed with this same key, or Android won't install it over the last one.
 Don't lose the password: without it a new version means uninstalling the app and placing the widgets again.
+
+## Fonts
+
+Barlow Condensed, Figtree and Quicksand (the same as on the sites), all under the SIL Open Font License.
 
 ## Building yourself
 

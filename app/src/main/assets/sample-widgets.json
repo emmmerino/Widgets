@@ -1,18 +1,135 @@
 {
-  "version": 1,
-  "updated": "2026-12-21T15:02Z",
-  "asOf": "2026-12-21",
-  "widgets": [
+ "version": 1,
+ "updated": "2026-12-21T15:02Z",
+ "asOf": "2026-12-21",
+ "theme": {
+  "light": {
+   "bg": "#eef1f4",
+   "surface": "#ffffff",
+   "sunk": "#e4e8ed",
+   "ink": "#15202b",
+   "muted": "#5d6976",
+   "line": "#d6dce3",
+   "accent": "#c8410b",
+   "accentSoft": "#fbe5da",
+   "onAccent": "#ffffff",
+   "good": "#1f7a4d",
+   "warn": "#a86300",
+   "bad": "#b3261e"
+  },
+  "dark": {
+   "bg": "#0f151b",
+   "surface": "#17202a",
+   "sunk": "#1e2833",
+   "ink": "#e6ebf0",
+   "muted": "#94a1ae",
+   "line": "#2a3644",
+   "accent": "#ff7a3d",
+   "accentSoft": "#3a2116",
+   "onAccent": "#1a0d06",
+   "good": "#4cc38a",
+   "warn": "#e7a33e",
+   "bad": "#ff6b5e"
+  }
+ },
+ "widgets": [
+  {
+   "id": "rolling7",
+   "title": "Rolling 7 days",
+   "art": {
+    "kind": "track",
+    "label": "Last 7 days",
+    "text": "32.4",
+    "unit": "km",
+    "load": "Load 197 TSS",
+    "ratio": 0.72,
+    "ratioText": "72%",
+    "ratioLabel": "of usual week",
+    "over": false,
+    "days": [
+     {
+      "label": "T",
+      "text": "9",
+      "color": {
+       "light": "#2f8f5b",
+       "dark": "#4cc38a"
+      }
+     },
+     {
+      "label": "W"
+     },
+     {
+      "label": "T",
+      "text": "7",
+      "color": {
+       "light": "#c2381e",
+       "dark": "#ff6b5e"
+      }
+     },
+     {
+      "label": "F"
+     },
+     {
+      "label": "S"
+     },
+     {
+      "label": "S",
+      "text": "16",
+      "color": {
+       "light": "#3f4fb0",
+       "dark": "#8b97ff"
+      }
+     },
+     {
+      "label": "M"
+     }
+    ]
+   },
+   "blocks": [
     {
-      "id": "rolling7",
-      "title": "Rolling 7 days",
-      "blocks": [
-        { "type": "stat", "label": "Distance", "value": 18.8, "text": "18.8", "unit": "km" },
-        { "type": "compare", "label": "Training load", "value": 121, "text": "121", "unit": "TSS",
-          "reference": 273, "referenceText": "273", "referenceLabel": "usual week", "ratio": 0.44 },
-        { "type": "bars", "label": "Load per day", "unit": "TSS", "values": [0, 48, 0, 35, 0, 38, 0],
-          "labels": ["M", "T", "W", "T", "F", "S", "S"], "highlight": 6, "tone": "accent" }
-      ]
+     "type": "stat",
+     "label": "Distance",
+     "value": 32.4,
+     "unit": "km",
+     "text": "32.4"
+    },
+    {
+     "type": "compare",
+     "label": "Training load",
+     "value": 197,
+     "unit": "TSS",
+     "text": "197",
+     "reference": 273,
+     "referenceText": "273",
+     "referenceLabel": "usual week",
+     "ratio": 0.72
+    },
+    {
+     "type": "bars",
+     "label": "Load per day",
+     "unit": "TSS",
+     "values": [
+      48,
+      0,
+      61,
+      0,
+      0,
+      88,
+      0
+     ],
+     "labels": [
+      "T",
+      "W",
+      "T",
+      "F",
+      "S",
+      "S",
+      "M"
+     ],
+     "highlight": 6,
+     "tone": "accent"
     }
-  ]
+   ]
+  }
+ ]
 }

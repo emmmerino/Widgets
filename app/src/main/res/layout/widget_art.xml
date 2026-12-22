@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget's picture in light and dark. The launcher shows the one for the phone's mode (values/art.xml,
+     values-night/art.xml), so switching mode needs no redraw. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/art_day"
+        style="@style/WidgetArtDay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY" />
+    <ImageView
+        android:id="@+id/art_night"
+        style="@style/WidgetArtNight"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY" />
+</FrameLayout>

@@ -50,11 +50,12 @@ data class Feed(
     }
 }
 
-data class WidgetSpec(val id: String, val title: String, val blocks: List<Block>) {
+/** [art] is the picture to draw; without it (or with a kind this version doesn't know) the [blocks] are shown. */
+data class WidgetSpec(val id: String, val title: String, val blocks: List<Block>, val art: Art? = null) {
     companion object {
         fun from(o: JSONObject): WidgetSpec? {
             val id = o.optStringOrNull("id") ?: return null
-            return WidgetSpec(id, o.optStringOrNull("title") ?: id, o.optJSONArray("blocks").objects().mapNotNull { Block.from(it) })
+            return WidgetSpec(id, o.optStringOrNull("title") ?: id, o.optJSONArray("blocks").objects().mapNotNull { Block.from(it) }, Art.from(o.optJSONObject("art")))
         }
     }
 }
@@ -125,14 +126,16 @@ sealed interface Block {
 data class Palette(
     val bg: Long, val surface: Long, val sunk: Long, val ink: Long, val muted: Long, val line: Long,
     val accent: Long, val good: Long, val warn: Long, val bad: Long,
+    /** A paler accent (run-log's track), and the other end of the page's gradient (På håret's field). */
+    val accentSoft: Long = sunk, val bg2: Long = bg,
 ) {
     fun tone(t: Tone, fallback: Long = ink) = when (t) {
         Tone.ACCENT -> accent; Tone.GOOD -> good; Tone.WARN -> warn; Tone.BAD -> bad; Tone.NONE -> fallback
     }
 
     companion object {
-        val LIGHT = Palette(0xFFEEF1F4, 0xFFFFFFFF, 0xFFE4E8ED, 0xFF15202B, 0xFF5D6976, 0xFFD6DCE3, 0xFFC8410B, 0xFF1F7A4D, 0xFFA86300, 0xFFB3261E)
-        val DARK = Palette(0xFF0F151B, 0xFF17202A, 0xFF1E2833, 0xFFE6EBF0, 0xFF94A1AE, 0xFF2A3644, 0xFFFF7A3D, 0xFF4CC38A, 0xFFE7A33E, 0xFFFF6B5E)
+        val LIGHT = Palette(0xFFEEF1F4, 0xFFFFFFFF, 0xFFE4E8ED, 0xFF15202B, 0xFF5D6976, 0xFFD6DCE3, 0xFFC8410B, 0xFF1F7A4D, 0xFFA86300, 0xFFB3261E, accentSoft = 0xFFFBE5DA)
+        val DARK = Palette(0xFF0F151B, 0xFF17202A, 0xFF1E2833, 0xFFE6EBF0, 0xFF94A1AE, 0xFF2A3644, 0xFFFF7A3D, 0xFF4CC38A, 0xFFE7A33E, 0xFFFF6B5E, accentSoft = 0xFF3A2116)
 
         fun from(o: JSONObject?, d: Palette): Palette {
             if (o == null) return d
@@ -140,10 +143,11 @@ data class Palette(
             return Palette(
                 c("bg", d.bg), c("surface", d.surface), c("sunk", d.sunk), c("ink", d.ink), c("muted", d.muted), c("line", d.line),
                 c("accent", d.accent), c("good", d.good), c("warn", d.warn), c("bad", d.bad),
+                c("accentSoft", d.accentSoft), c("bg2", c("bg", d.bg2)),
             )
         }
 
-        private fun parseColor(s: String): Long? {
+        internal fun parseColor(s: String): Long? {
             val h = s.trim().removePrefix("#")
             return when (h.length) {
                 6 -> h.toLongOrNull(16)?.let { 0xFF000000 or it }
@@ -155,10 +159,10 @@ data class Palette(
     }
 }
 
-private fun JSONObject.optStringOrNull(k: String): String? =
+internal fun JSONObject.optStringOrNull(k: String): String? =
     if (has(k) && !isNull(k)) optString(k).takeIf { it.isNotBlank() } else null
 
-private fun JSONObject.optDoubleOrNull(k: String): Double? =
+internal fun JSONObject.optDoubleOrNull(k: String): Double? =
     if (has(k) && !isNull(k)) optDouble(k).takeIf { !it.isNaN() } else null
 
 /** The ready-made text if there is one, else the number without a needless ".0". */
@@ -167,5 +171,5 @@ private fun JSONObject.shown(textKey: String, valueKey: String): String? =
         if (v == Math.rint(v) && kotlin.math.abs(v) < 1e9) v.toLong().toString() else String.format(Locale.ENGLISH, "%.1f", v)
     } ?: optStringOrNull(valueKey)
 
-private fun JSONArray?.objects(): List<JSONObject> =
+internal fun JSONArray?.objects(): List<JSONObject> =
     if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
