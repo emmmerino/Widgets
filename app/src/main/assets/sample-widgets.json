@@ -41,9 +41,10 @@
     "label": "Last 7 days",
     "text": "32.4",
     "unit": "km",
-    "load": "Load 197 TSS",
-    "ratio": 0.72,
-    "ratioText": "72%",
+    "load": "Load 262 TSS · Ski 10.2 km",
+    "ski": "Ski 10.2 km",
+    "ratio": 0.96,
+    "ratioText": "96%",
     "ratioLabel": "of usual week",
     "over": false,
     "days": [
@@ -70,7 +71,13 @@
       "label": "F"
      },
      {
-      "label": "S"
+      "label": "S",
+      "text": "10",
+      "color": {
+       "light": "#0b7fa8",
+       "dark": "#56c4e8"
+      },
+      "ski": true
      },
      {
       "label": "S",
@@ -91,18 +98,19 @@
      "label": "Distance",
      "value": 32.4,
      "unit": "km",
-     "text": "32.4"
+     "text": "32.4",
+     "sub": "Ski 10.2 km"
     },
     {
      "type": "compare",
      "label": "Training load",
-     "value": 197,
+     "value": 262,
      "unit": "TSS",
-     "text": "197",
+     "text": "262",
      "reference": 273,
      "referenceText": "273",
      "referenceLabel": "usual week",
-     "ratio": 0.72
+     "ratio": 0.96
     },
     {
      "type": "bars",
@@ -113,7 +121,7 @@
       0,
       61,
       0,
-      0,
+      65,
       88,
       0
      ],
