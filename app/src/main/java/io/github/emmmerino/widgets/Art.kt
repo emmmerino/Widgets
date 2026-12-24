@@ -11,11 +11,12 @@ sealed interface Art {
     /** Run Log: the widget is a running track, one lap is a usual week, the days stand on the infield. */
     data class Track(
         val text: String, val unit: String?, val label: String?,
-        val ratio: Double?, val ratioText: String?, val ratioLabel: String?, val load: String?,
+        val ratio: Double?, val ratioText: String?, val ratioLabel: String?, val load: String?, val ski: String?,
         val over: Boolean, val days: List<Day>,
     ) : Art
 
-    data class Day(val label: String, val text: String?, val color: Tint?)
+    /** [ski]: there was skiing that day; without a run too, text and colour are the skiing's. */
+    data class Day(val label: String, val text: String?, val color: Tint?, val ski: Boolean)
 
     /** På håret: today's games as raised blocks, pressed down when played, and the streak's fire. */
     data class Tiles(val text: String, val label: String, val tiles: List<Tile>, val streak: Streak?, val place: Place?) : Art
@@ -50,8 +51,9 @@ sealed interface Art {
                 ratioText = o.optStringOrNull("ratioText"),
                 ratioLabel = o.optStringOrNull("ratioLabel"),
                 load = o.optStringOrNull("load"),
+                ski = o.optStringOrNull("ski"),
                 over = o.optBoolean("over"),
-                days = o.optJSONArray("days").objects().take(7).map { Day(it.optString("label"), it.optStringOrNull("text"), tint(it.optJSONObject("color"))) },
+                days = o.optJSONArray("days").objects().take(7).map { Day(it.optString("label"), it.optStringOrNull("text"), tint(it.optJSONObject("color")), it.optBoolean("ski")) },
             )
         }
 

@@ -111,7 +111,9 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
             val nw = width(a.text, size, fonts.barlow) + unitWidth(a.unit, 12f)
             number(a.text, a.unit, r.centerX() - nw / 2, y, size, 12f)
             y += 14f
-            text(listOfNotNull(a.ratioText, "of usual").joinToString(" ").takeIf { a.ratioText != null } ?: a.label.orEmpty(), r.centerX(), y, 10f, p.muted, fonts.figtree, 600, Align.CENTER, right - l)
+            // The lap already shows how the week compares, so the skiing takes the line in a week that has some.
+            val under = a.ski ?: a.ratioText?.let { "$it of usual" } ?: a.label.orEmpty()
+            text(under, r.centerX(), y, 10f, if (a.ski != null) p.ink else p.muted, fonts.figtree, 600, Align.CENTER, right - l)
             y += 10f
             days(a.days, l, right, y + tile / 2, tile, gap, labels = false)
             return
@@ -128,7 +130,8 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         }
         y += size * .7f
         number(a.text, a.unit, l, y, size, if (tall) 15f else 13f)
-        text((if (tall) a.load else a.label).orEmpty(), l, y + capH, 11f, p.muted, fonts.figtree, 500)
+        val ski = if (tall) null else a.ski // tall: "load" has it
+        text((ski ?: if (tall) a.load else a.label).orEmpty(), l, y + capH, 11f, if (ski != null) p.ink else p.muted, fonts.figtree, 500)
         if (a.ratioText != null) {
             val color = if (a.over) p.warn else p.accent
             number(a.ratioText, null, right - width(a.ratioText, size, fonts.barlow), y, size, 0f, color)
@@ -157,12 +160,23 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
                     c.save(); c.clipRect(b.left, b.top, b.right, b.bottom - s * .1f)
                     round(b, rad, mix(color, p.surface, .24f))
                     c.restore()
-                    text(d.text.orEmpty(), b.centerX(), cy + s * .15f, s * .5f, p.ink, fonts.barlow, 600, Align.CENTER)
+                    text(d.text.orEmpty(), b.centerX(), cy + s * (if (d.ski) .07f else .15f), s * .5f, p.ink, fonts.barlow, 600, Align.CENTER)
+                    if (d.ski) skis(b.centerX(), cy + s * .27f, s * .56f)
                 }
             } else round(b, rad, if (today) p.surface else p.sunk)
             if (today) { line.strokeWidth = 1.4f; line.color = p.accent.toInt(); c.drawRoundRect(b, rad, rad, line) }
             if (labels) text(d.label, b.centerX(), b.bottom + 12f, 10f, if (today) p.accent else p.muted, fonts.figtree, if (today) 700 else 500, Align.CENTER)
         }
+    }
+
+    /** A pair of skis seen from the side, tips turned up to the right. */
+    private fun skis(cx: Float, cy: Float, len: Float) {
+        line.color = p.ink.toInt(); line.strokeWidth = len * .075f; line.strokeCap = Paint.Cap.ROUND
+        for (i in 0..1) {
+            val x = cx - len / 2 - len * .05f + i * len * .1f; val y = cy + i * len * .19f
+            c.drawPath(Path().apply { moveTo(x, y); lineTo(x + len * .78f, y); quadTo(x + len * .93f, y, x + len, y - len * .15f) }, line)
+        }
+        line.strokeCap = Paint.Cap.BUTT
     }
 
     /** The finish line: a chequered strip across the track where the home straight ends. */
