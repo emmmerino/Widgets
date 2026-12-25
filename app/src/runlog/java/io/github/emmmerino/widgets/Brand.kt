@@ -21,7 +21,7 @@ object Brand {
     const val notFetched = "Not fetched yet"
     const val widgets = "Widgets"
     const val noWidgets = "None yet: they show up here once run-log answers."
-    const val addHelp = "Add one: long-press the home screen, Widgets, Run Log. Long-press a placed widget and choose Settings to pick which one it shows. It refreshes every 30 minutes; a tap opens Run Log."
+    const val addHelp = "Add one: long-press the home screen, Widgets, Run Log. Long-press a placed widget and choose Settings to pick which one it shows. It refreshes every 30 minutes, and within a minute of a sync you start with Fetch; a tap opens Run Log."
     const val addToHome = "Add to home screen"
     const val openSite = "Open Run Log"
 

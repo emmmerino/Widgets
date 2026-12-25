@@ -77,6 +77,23 @@
             </intent-filter>
         </activity>
 
+        <!-- <scheme>://refresh from the site's Fetch buttons: watch for the new data and redraw the widgets
+             as soon as the sync is done. No screen of its own (see-through, closes at once). -->
+        <activity
+            android:name=".SyncWatchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${setupScheme}" android:host="refresh" />
+            </intent-filter>
+        </activity>
+
         <!-- Shown when a widget is placed: pick which widget from widgets.json it shows. -->
         <activity
             android:name=".ConfigureActivity"
