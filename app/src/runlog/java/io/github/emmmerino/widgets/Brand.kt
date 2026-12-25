@@ -2,7 +2,7 @@ package io.github.emmmerino.widgets
 
 /**
  * What differs between the apps built from this repo (the product flavors in app/build.gradle.kts):
- * this is the Run Log app. The other is src/paharet/.../Brand.kt; both must have the same members.
+ * this is the Run Log app. Every flavor has its own Brand.kt with the same members.
  */
 object Brand {
     const val title = "Run Log"
