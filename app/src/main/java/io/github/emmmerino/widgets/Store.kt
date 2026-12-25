@@ -110,15 +110,19 @@ object Store {
         error
     }
 
-    private fun fromSource(c: Context, source: (String) -> String): String? = try {
-        val body = source(key(c))
-        keep(c, body, Feed.parse(body))
-        null
-    } catch (e: SourceError) {
-        if (e.signedOut) prefs(c).edit().remove("key").apply()
-        e.message
-    } catch (e: Exception) {
-        "${widgetBrand.noConnection}: ${e.message ?: e.javaClass.simpleName}"
+    private fun fromSource(c: Context, source: (String) -> String): String? {
+        val key = key(c)
+        return try {
+            val body = source(key)
+            keep(c, body, Feed.parse(body))
+            null
+        } catch (e: SourceError) {
+            // Not if the widget was connected again in the meantime: then there is a new key.
+            if (e.signedOut && key(c) == key) prefs(c).edit().remove("key").apply()
+            e.message
+        } catch (e: Exception) {
+            "${widgetBrand.noConnection}: ${e.message ?: e.javaClass.simpleName}"
+        }
     }
 
     private fun keep(c: Context, body: String, feed: Feed) {

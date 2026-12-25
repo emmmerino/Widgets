@@ -79,6 +79,8 @@ class WidgetScreenshots {
 
     /** Every day drawn in the widget has its button right on top of it. */
     private fun checkDayTaps(frame: View, size: DpSize, density: Float) {
+        // The example says it is an example and has no buttons: the made-up key must still be there.
+        assertTrue("The app has dropped the test's key (did it reach the site?)", Store.isSetUp(frame.context))
         val menu = Store.feed(frame.context).value!!.widgets.first().art as Art.Menu
         val face = Typeface.DEFAULT
         val painter = ArtPainter(ArtFonts(face, face, face, face), Brand.light, false, size.width.value, size.height.value, null)
