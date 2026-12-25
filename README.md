@@ -1,17 +1,20 @@
-# Run Log, På håret and Köksplanen for Android
+# Run Log and Köksplanen for Android
 
-Three Android apps from one codebase (product flavors in `app/build.gradle.kts`):
+Two Android apps from one codebase (product flavors in `app/build.gradle.kts`):
 
 | flavor | app | opens | package |
 |---|---|---|---|
 | `runlog` | Run Log | [run-log](https://github.com/emmmerino/run-log) | `io.github.emmmerino.widgets` (the first app's id, so it updates in place) |
-| `paharet` | På håret | [paharet.app](https://paharet.app) ([daily-battle](https://github.com/emmmerino/daily-battle)) | `app.paharet` |
 | `koksplanen` | Köksplanen widget | [Köksplanen](https://emmmerino.github.io/koksplanen/) ([koksplanen](https://github.com/emmmerino/koksplanen)), only the widget | `app.koksplanen.widget` |
 
-Run Log's and På håret's icons open the site in full screen as a Trusted Web Activity (Chrome without an address
+Run Log's icon opens the site in full screen as a Trusted Web Activity (Chrome without an address
 bar: the site's `/.well-known/assetlinks.json` names the package and the signing key). So the site
 itself updates as before, sign-in and notifications are the site's own, and only the widgets are native.
-Run Log has a home screen widget; På håret has none. Köksplanen is only a widget: see below.
+Köksplanen is only a widget: see below.
+
+På håret was an app here too (flavor `paharet`, package `app.paharet`) until December 2026. It only opened
+[paharet.app](https://paharet.app), which the web app does as well. Its last version is 1.28, in release v28; installed
+copies keep working as long as paharet.app serves its `assetlinks.json`, but get no more updates.
 
 Run Log's widget fetches `widgets.json` from the site's `/api/widgets` every 30 minutes, and right after a sync you
 start in the site (run-log's Fetch buttons open `runlogwidgets://refresh`: the app then checks every 15 seconds
@@ -40,7 +43,7 @@ app/src/main/java/.../Updater.kt       self-update from this repo's GitHub relea
 app/src/<flavor>/                      Brand.kt (texts, colours), names, icon, example data
 .github/workflows/build.yml            builds the signed APKs; on main also publishes the ones that changed as a release
 .github/workflows/previews.yml         pull requests: draws Run Log's and Köksplanen's widgets in an emulator ("widget-previews")
-signing/release.p12                    the signing key (all apps), locked with the KEYSTORE_PASSWORD secret
+signing/release.p12                    the signing key (both apps), locked with the KEYSTORE_PASSWORD secret
 ```
 
 Connecting the widget: run-log's **Connect** (Goals) opens `runlogwidgets://setup?url=...&key=...`.
@@ -60,16 +63,16 @@ the web app at the week's menu.
 - **Plates.** `Plates.kt` picks a plate from the dish's name and ingredients ("split:salmon+potatoes+dill"), and
   `PlatePainter.kt` draws it. A dish nothing fits gets a plate with a knife and fork: add a word to `Plates.kt`.
 
-The APKs: `releases/latest/download/run-log.apk`, `.../paharet.apk` and `.../koksplanen.apk` are always the newest, and the
+The APKs: `releases/latest/download/run-log.apk` and `.../koksplanen.apk` are always the newest, and the
 app store (emanuel.dad) links there.
 
 ## Install (once per phone)
 
 1. On the phone, open the newest release under **Releases** in this repo (or the app store) and download
-   `run-log.apk`, `paharet.apk` or `koksplanen.apk`.
+   `run-log.apk` or `koksplanen.apk`.
 2. Open it. Android asks to allow installs from your browser ("unknown sources"): allow, install.
 3. Open the app. Run Log: go to **Goals** and tap **Connect** under Home screen widgets (or long-press the
-   app icon > Widgets and updates, and type in the address and key). På håret: sign in.
+   app icon > Widgets and updates, and type in the address and key).
    Köksplanen: open the web app, go to **Rätter** and tap **Koppla widgeten**.
 4. Run Log's widget: long-press the home screen > **Widgets** > **Run Log**, or tap **Add to home screen** in the app.
 
@@ -78,8 +81,8 @@ New phone: same steps. Nothing else moves.
 ## Updates
 
 Every change merged to `main` builds a new version (GitHub Actions) and publishes it as a release, with
-only the apps whose code changed: `app/src/runlog/` is Run Log, `app/src/paharet/` is På håret,
-`app/src/koksplanen/` is Köksplanen, and the shared code (`app/src/main/`, Gradle files) is all. An app that didn't change offers no update; its
+only the apps whose code changed: `app/src/runlog/` is Run Log,
+`app/src/koksplanen/` is Köksplanen, and the shared code (`app/src/main/`, Gradle files) is both. An app that didn't change offers no update; its
 `<app>.apk` link keeps pointing at its last version. A change to docs or workflows only makes no release.
 The apps check once a day and show a notification; tap it and then **Install update**. The
 first time, Android asks to allow installs from the app.

@@ -2,8 +2,8 @@ package io.github.emmmerino.widgets
 
 /**
  * What differs between the apps built from this repo (the product flavors in app/build.gradle.kts):
- * this is Köksplanen, only the widget with the week's dinners. The others are in src/runlog/ and
- * src/paharet/; all must have the same members.
+ * this is Köksplanen, only the widget with the week's dinners. The other is
+ * src/runlog/.../Brand.kt; both must have the same members.
  */
 object Brand {
     const val title = "Köksplanen"

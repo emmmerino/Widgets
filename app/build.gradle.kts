@@ -35,11 +35,6 @@ android {
             applicationId = "io.github.emmmerino.widgets"
             site("https://run-log.emmmetswe.workers.dev", setupScheme = "runlogwidgets", apkName = "run-log")
         }
-        create("paharet") {
-            dimension = "site"
-            applicationId = "app.paharet"
-            site("https://paharet.app", apkName = "paharet")
-        }
         // Only the widget: the site is a web app that is installed on its own (WidgetBrand.companion).
         create("koksplanen") {
             dimension = "site"

@@ -45,7 +45,7 @@ object Updater {
                 val build = o.optString("tag_name").removePrefix("v").toIntOrNull() ?: return@runCatching null
                 val assets = o.optJSONArray("assets") ?: return@runCatching null
                 val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                    // One release holds every app's APK (run-log-1.N.apk, paharet-1.N.apk): pick this app's.
+                    // One release holds every app's APK (run-log-1.N.apk for Run Log): pick this app's.
                     .firstOrNull { it.optString("name").let { n -> n.startsWith(BuildConfig.APK_NAME + "-") && n.endsWith(".apk") } } ?: return@runCatching null
                 Release(build, o.optString("name").ifBlank { "1.$build" }, apk.getString("browser_download_url"), o.optString("body"))
             } finally {

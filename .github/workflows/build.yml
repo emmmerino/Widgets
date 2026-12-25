@@ -1,6 +1,6 @@
 name: Build APKs
 
-# Every change to main builds the signed APKs (Run Log, På håret and Köksplanen) and publishes a GitHub release
+# Every change to main builds the signed APKs (Run Log and Köksplanen) and publishes a GitHub release
 # (v<run number>) with the apps whose code changed since the last release. The apps check these releases
 # and offer the update. Pull requests only build, and attach the APKs.
 on:
@@ -47,17 +47,14 @@ jobs:
           fi
 
       - name: Build
-        run: ./gradlew --no-daemon assembleRunlogRelease assemblePaharetRelease assembleKoksplanenRelease
+        run: ./gradlew --no-daemon assembleRunlogRelease assembleKoksplanenRelease
 
-      # Run Log and Köksplanen have a widget; src/paharet/AndroidManifest.xml takes it out of På håret, and
       # src/koksplanen/AndroidManifest.xml takes the full-screen site out of Köksplanen, which is only the widget.
       - name: Each app has the right parts
         run: |
           aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
-          for app in runlog paharet; do
-            "$aapt2" dump xmltree --file AndroidManifest.xml "app/build/outputs/apk/$app/release/app-$app-release.apk" > "$app.txt"
-            grep -q "trusted.LauncherActivity" "$app.txt"
-          done
+          "$aapt2" dump xmltree --file AndroidManifest.xml app/build/outputs/apk/runlog/release/app-runlog-release.apk > runlog.txt
+          grep -q "trusted.LauncherActivity" runlog.txt
           "$aapt2" dump xmltree --file AndroidManifest.xml app/build/outputs/apk/koksplanen/release/app-koksplanen-release.apk > koksplanen.txt
           for part in RunLogWidgetReceiver OpenSiteActivity '"setup"' category.LAUNCHER; do
             grep -q "$part" koksplanen.txt || { echo "::error::Köksplanen is missing $part"; exit 1; }
@@ -65,29 +62,26 @@ jobs:
           if grep -q "trusted.LauncherActivity" koksplanen.txt; then echo "::error::Köksplanen still opens the site full screen"; exit 1; fi
           for part in RunLogWidgetReceiver ConfigureActivity SyncWatchActivity '"setup"'; do
             grep -q "$part" runlog.txt || { echo "::error::Run Log is missing $part"; exit 1; }
-            if grep -q "$part" paharet.txt; then echo "::error::På håret still has $part"; exit 1; fi
           done
 
-      # One release holds all the apps. Each app picks its own APK from it (Updater.kt, BuildConfig.APK_NAME).
-      # The copies without a version number (run-log.apk, paharet.apk) are what the app store links to:
-      # github.com/emmmerino/Widgets/releases/latest/download/paharet.apk is always the newest.
+      # One release holds both apps. Each app picks its own APK from it (Updater.kt, BuildConfig.APK_NAME).
+      # The copies without a version number (run-log.apk, koksplanen.apk) are what the app store links to:
+      # github.com/emmmerino/Widgets/releases/latest/download/koksplanen.apk is always the newest.
       - name: Name the APKs
         run: |
           mkdir -p out
           cp app/build/outputs/apk/runlog/release/app-runlog-release.apk "out/run-log-1.$BUILD_NUMBER.apk"
-          cp app/build/outputs/apk/paharet/release/app-paharet-release.apk "out/paharet-1.$BUILD_NUMBER.apk"
           cp app/build/outputs/apk/koksplanen/release/app-koksplanen-release.apk "out/koksplanen-1.$BUILD_NUMBER.apk"
           cp "out/koksplanen-1.$BUILD_NUMBER.apk" out/koksplanen.apk
           cp "out/run-log-1.$BUILD_NUMBER.apk" out/run-log.apk
-          cp "out/paharet-1.$BUILD_NUMBER.apk" out/paharet.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: apks-1.${{ github.run_number }}
           path: out/*-1.*.apk
 
-      # Which apps changed since the last release: app/src/runlog/ is Run Log only, app/src/paharet/ is
-      # På håret only, app/src/koksplanen/ is Köksplanen only, anything else under app/ or in the Gradle files is all. Docs and workflows are neither.
+      # Which apps changed since the last release: app/src/runlog/ is Run Log only, app/src/koksplanen/ is
+      # Köksplanen only, anything else under app/ or in the Gradle files is both. Docs and workflows are neither.
       - name: Which apps changed
         id: changed
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -97,33 +91,31 @@ jobs:
           prev=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
           echo "prev=$prev" >> "$GITHUB_OUTPUT"
           if [ -z "$prev" ] || ! git rev-parse -q --verify "$prev^{commit}" >/dev/null; then
-            echo "runlog=true" >> "$GITHUB_OUTPUT"; echo "paharet=true" >> "$GITHUB_OUTPUT"; echo "koksplanen=true" >> "$GITHUB_OUTPUT"; exit 0
+            echo "runlog=true" >> "$GITHUB_OUTPUT"; echo "koksplanen=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$prev" "$GITHUB_SHA")
           echo "Changed since $prev:"; echo "$files"
-          runlog=false; paharet=false; koksplanen=false
+          runlog=false; koksplanen=false
           while IFS= read -r f; do
             case "$f" in
               app/src/runlog/*) runlog=true ;;
-              app/src/paharet/*) paharet=true ;;
               app/src/koksplanen/*) koksplanen=true ;;
               app/src/androidTest/*) ;;
-              app/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradle/*|signing/*) runlog=true; paharet=true; koksplanen=true ;;
+              app/*|build.gradle.kts|settings.gradle.kts|gradle.properties|gradle/*|signing/*) runlog=true; koksplanen=true ;;
             esac
           done <<< "$files"
-          echo "runlog=$runlog" >> "$GITHUB_OUTPUT"; echo "paharet=$paharet" >> "$GITHUB_OUTPUT"; echo "koksplanen=$koksplanen" >> "$GITHUB_OUTPUT"
-          echo "Run Log changed: $runlog, På håret changed: $paharet, Köksplanen changed: $koksplanen"
+          echo "runlog=$runlog" >> "$GITHUB_OUTPUT"; echo "koksplanen=$koksplanen" >> "$GITHUB_OUTPUT"
+          echo "Run Log changed: $runlog, Köksplanen changed: $koksplanen"
 
-      # Only a changed app gets its versioned APK (run-log-1.N.apk, paharet-1.N.apk), which is what the
+      # Only a changed app gets its versioned APK (run-log-1.N.apk, koksplanen-1.N.apk), which is what the
       # apps look for (Updater.kt), so an unchanged app offers no update. Its unversioned copy is carried
       # over from the last release, so releases/latest/download/<app>.apk (the app store) keeps working.
       - name: Publish release
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (steps.changed.outputs.runlog == 'true' || steps.changed.outputs.paharet == 'true' || steps.changed.outputs.koksplanen == 'true')
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (steps.changed.outputs.runlog == 'true' || steps.changed.outputs.koksplanen == 'true')
         env:
           GH_TOKEN: ${{ github.token }}
           PREV: ${{ steps.changed.outputs.prev }}
           RUNLOG: ${{ steps.changed.outputs.runlog }}
-          PAHARET: ${{ steps.changed.outputs.paharet }}
           KOKSPLANEN: ${{ steps.changed.outputs.koksplanen }}
         # run-log first and on its own: Run Log Widgets 1.13 and older take the first .apk in the release.
         run: |
@@ -132,11 +124,10 @@ jobs:
             --title "1.$BUILD_NUMBER" \
             --notes "$(git log -1 --pretty=%s)" \
             --target "$GITHUB_SHA"
-          [ "$PAHARET" = true ] && gh release upload "v$BUILD_NUMBER" "out/paharet-1.$BUILD_NUMBER.apk"
           [ "$KOKSPLANEN" = true ] && gh release upload "v$BUILD_NUMBER" "out/koksplanen-1.$BUILD_NUMBER.apk"
           mkdir -p prev
-          for app in run-log paharet koksplanen; do
-            case "$app" in run-log) var=RUNLOG ;; paharet) var=PAHARET ;; koksplanen) var=KOKSPLANEN ;; esac
+          for app in run-log koksplanen; do
+            case "$app" in run-log) var=RUNLOG ;; koksplanen) var=KOKSPLANEN ;; esac
             if [ "${!var}" = true ]; then
               gh release upload "v$BUILD_NUMBER" "out/$app.apk"
             elif [ -n "$PREV" ] && gh release download "$PREV" -p "$app.apk" -D prev; then
