@@ -27,7 +27,7 @@ sealed interface Art {
         /** Today and the six days after it; a day without a dinner is an empty place. */
         fun week(today: LocalDate): List<Meal> = List(7) { i ->
             val d = today.plusDays(i.toLong())
-            (days[d] ?: Meal("Inget valt", null, false)).copy(weekday = WEEKDAYS[d.dayOfWeek.value - 1])
+            (days[d] ?: Meal("Inget valt", null, false)).copy(weekday = WEEKDAYS[d.dayOfWeek.value - 1], date = d)
         }
 
         fun spoken(today: LocalDate): String =
@@ -35,7 +35,7 @@ sealed interface Art {
     }
 
     /** [plate]: what PlatePainter draws, null when nothing is chosen. [speed]: the household's speed dinner. */
-    data class Meal(val title: String, val plate: String?, val speed: Boolean, val weekday: String = "")
+    data class Meal(val title: String, val plate: String?, val speed: Boolean, val weekday: String = "", val date: LocalDate? = null)
 
     companion object {
         private val WEEKDAYS = listOf("Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön")
