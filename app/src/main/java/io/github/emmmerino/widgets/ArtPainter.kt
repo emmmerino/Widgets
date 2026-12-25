@@ -8,13 +8,14 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import java.time.LocalDate
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** The sites' fonts: Barlow Condensed (Run Log's numbers), Figtree (its text), Quicksand (the example tag). */
-class ArtFonts(val barlow: Typeface, val figtree: Typeface, val quicksand: Typeface)
+/** The sites' fonts: Barlow Condensed (Run Log's numbers), Figtree (its text), Quicksand (the example tag), Bricolage Grotesque (Köksplanen). */
+class ArtFonts(val barlow: Typeface, val figtree: Typeface, val quicksand: Typeface, val bricolage: Typeface)
 
 /**
  * Draws an [Art] for one widget size and one mode (light or dark). All measures are in dp; the canvas
@@ -31,6 +32,7 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         c.scale(scale, scale)
         when (art) {
             is Art.Track -> track(art)
+            is Art.Menu -> MenuPainter(c, fonts, p, night, w, h).draw(art, LocalDate.now())
         }
         if (example && note != null) {
             val tw = width(note, 9.5f, fonts.quicksand) + 14f

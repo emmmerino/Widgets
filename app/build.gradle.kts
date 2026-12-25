@@ -26,7 +26,7 @@ android {
 
     // One app per site: each opens its site in full screen (a Trusted Web Activity), and Run Log
     // also has the site's home screen widgets. What differs is set here and in src/<flavor>/ (Brand.kt, names, icon, colours).
-    // Both are signed with the same key and published in the same release (.github/workflows/build.yml).
+    // Köksplanen is only the widget. All are signed with the same key and published in the same release (.github/workflows/build.yml).
     flavorDimensions += "site"
     productFlavors {
         create("runlog") {
@@ -39,6 +39,12 @@ android {
             dimension = "site"
             applicationId = "app.paharet"
             site("https://paharet.app", apkName = "paharet")
+        }
+        // Only the widget: the site is a web app that is installed on its own (WidgetBrand.companion).
+        create("koksplanen") {
+            dimension = "site"
+            applicationId = "app.koksplanen.widget"
+            site("https://emmmerino.github.io/koksplanen", setupScheme = "koksplanen-widget", apkName = "koksplanen")
         }
     }
 

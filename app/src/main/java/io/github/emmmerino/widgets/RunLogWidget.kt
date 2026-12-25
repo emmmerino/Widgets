@@ -53,6 +53,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
+import java.time.LocalDate
 import androidx.glance.unit.ColorProvider as GlanceColor
 
 class RunLogWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -107,7 +108,7 @@ private val CONDENSED = FontFamily("sans-serif-condensed")
 @Composable
 private fun Content(feed: Feed?, chosen: String?) {
     val context = LocalContext.current
-    val colors = Colors(feed?.light ?: Palette.LIGHT, feed?.dark ?: Palette.DARK)
+    val colors = Colors(feed?.light ?: Brand.light, feed?.dark ?: Brand.dark)
     val url = if (Store.isSetUp(context)) Store.appUrl(context) else null
     val tap: Action = if (url != null) actionStartActivity(siteIntent(context, url))
     else actionStartActivity(Intent(context, MainActivity::class.java))
@@ -116,7 +117,7 @@ private fun Content(feed: Feed?, chosen: String?) {
     val ready = Store.isSetUp(context)
     if (spec?.art != null) {
         Box(GlanceModifier.fillMaxSize().cornerRadius(24.dp).clickable(tap)) {
-            ArtImage(spec, spec.art, feed, if (ready) feed.updatedLabel() else widgetBrand.example, example = !ready)
+            ArtImage(spec, spec.art, feed, if (ready) feed.updatedLabel() else if (Store.wasSetUp(context)) widgetBrand.widgetConnect else widgetBrand.example, example = !ready)
         }
         return
     }
@@ -148,9 +149,10 @@ private fun ArtImage(spec: WidgetSpec, art: Art, feed: Feed, note: String?, exam
     val scale = minOf(screen.density, kotlin.math.sqrt(most / (w * h).coerceAtLeast(1f)))
     val fonts = ArtFonts(
         font(context, R.font.barlow_condensed_semibold), font(context, R.font.figtree), font(context, R.font.quicksand_bold),
+        font(context, R.font.bricolage_extrabold),
     )
     val views = RemoteViews(context.packageName, R.layout.widget_art)
-    val said = spec.spoken()
+    val said = if (art is Art.Menu) art.spoken(LocalDate.now()) else spec.spoken()
     for ((id, night) in listOf(R.id.art_day to false, R.id.art_night to true)) {
         views.setImageViewBitmap(id, ArtPainter(fonts, if (night) feed.dark else feed.light, night, w, h, note, example).draw(art, scale))
         views.setContentDescription(id, said)

@@ -1,6 +1,6 @@
 name: Widget previews
 
-# Draws Run Log's widget with the example data in an Android emulator, light and dark at
+# Draws Run Log's and Köksplanen's widgets with the example data in an Android emulator, light and dark at
 # several sizes, and attaches the PNGs as "widget-previews" to the run.
 on:
   pull_request:
@@ -30,7 +30,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build test APKs
-        run: ./gradlew --no-daemon assembleRunlogDebug assembleRunlogDebugAndroidTest
+        run: ./gradlew --no-daemon assembleRunlogDebug assembleRunlogDebugAndroidTest assembleKoksplanenDebug assembleKoksplanenDebugAndroidTest
       - name: Render on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -41,15 +41,20 @@ jobs:
           disk-size: 2048M
           # Run the test with adb rather than Gradle: Gradle uninstalls the app afterwards,
           # and the pictures with it.
-          # The pictures: run-log-*.png.
+          # The pictures: run-log-*.png and koksplanen-*.png.
           script: |
             adb install -r app/build/outputs/apk/runlog/debug/app-runlog-debug.apk
             adb install -r app/build/outputs/apk/androidTest/runlog/debug/app-runlog-debug-androidTest.apk
             adb shell am instrument -w io.github.emmmerino.widgets.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
             grep -q "^OK" instrument.txt
-            mkdir -p previews/run-log
+            adb install -r app/build/outputs/apk/koksplanen/debug/app-koksplanen-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/koksplanen/debug/app-koksplanen-debug-androidTest.apk
+            adb shell am instrument -w app.koksplanen.widget.test/androidx.test.runner.AndroidJUnitRunner | tee instrument2.txt
+            grep -q "^OK" instrument2.txt
+            mkdir -p previews/run-log previews/koksplanen
             adb pull /sdcard/Android/data/io.github.emmmerino.widgets/files/previews/. previews/run-log/
-            for d in run-log; do for f in previews/$d/*.png; do mv "$f" "previews/$d-$(basename "$f")"; done; rmdir previews/$d; done
+            adb pull /sdcard/Android/data/app.koksplanen.widget/files/previews/. previews/koksplanen/
+            for d in run-log koksplanen; do for f in previews/$d/*.png; do mv "$f" "previews/$d-$(basename "$f")"; done; rmdir previews/$d; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
