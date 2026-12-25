@@ -11,7 +11,9 @@ Each app's icon opens its site in full screen as a Trusted Web Activity (Chrome 
 bar: the site's `/.well-known/assetlinks.json` names the package and the signing key). So the site
 itself updates as before, sign-in and notifications are the site's own, and only the widgets are native.
 
-The widgets fetch `widgets.json` from the site's `/api/widgets` every 30 minutes and draw each widget
+The widgets fetch `widgets.json` from the site's `/api/widgets` every 30 minutes, and right after a sync you
+start in the site (run-log's Fetch buttons open `runlogwidgets://refresh`: the app then checks every 15 seconds
+for a few minutes until the new data is there), and draw each widget
 from it, in the site's colours (light or dark with the phone): Run Log as a running track where one lap is a
 usual week, På håret as its raised blocks, podium and fire. **A new widget or a changed layout is a
 change in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`; På håret: `src/widgets.js`).
@@ -25,7 +27,8 @@ app/src/main/java/.../ArtPainter.kt    draws them for the widget's size, once fo
 app/src/main/java/.../SvgIcon.kt       draws the icons the site sends as SVG
 app/src/main/java/.../Site.kt          the site in full screen, and the icon's long-press shortcut to MainActivity
 app/src/main/java/.../Store.kt         site address and key, the last widgets.json (kept, so it works offline)
-app/src/main/java/.../Refresh.kt       fetch every 30 minutes (WorkManager)
+app/src/main/java/.../Refresh.kt       fetch every 30 minutes (WorkManager), and the watch right after a sync
+app/src/main/java/.../SyncWatchActivity.kt  <scheme>://refresh from the site: starts that watch (no screen)
 app/src/main/java/.../ConfigureActivity.kt  when you place a widget: which one it shows
 app/src/main/java/.../MainActivity.kt  widget connection and updates (long-press the app icon)
 app/src/main/java/.../Updater.kt       self-update from this repo's GitHub releases
