@@ -23,8 +23,7 @@ the phone), as a running track where one lap is a usual week. **A new widget or 
 in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`). A tap on the widget opens the app.
 
 The widget code is shared (`app/src/main/`). An app has a widget when its `Brand.widget` is filled in and it has
-`res/xml/run_log_widget.xml`; one without sets `Brand.widget = null` and takes the widget out of the manifest
-(`app/src/paharet/AndroidManifest.xml`).
+`res/xml/run_log_widget.xml`; one without sets `Brand.widget = null` and takes the widget out in its own manifest.
 
 ```
 app/src/main/java/.../Feed.kt          reads widgets.json (stat, compare, bars and text blocks; unknown ones are skipped)
