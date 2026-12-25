@@ -49,6 +49,19 @@ jobs:
       - name: Build
         run: ./gradlew --no-daemon assembleRunlogRelease assemblePaharetRelease
 
+      # Run Log has the widget; src/paharet/AndroidManifest.xml takes it out of På håret.
+      - name: Only Run Log has a widget
+        run: |
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          for app in runlog paharet; do
+            "$aapt2" dump xmltree --file AndroidManifest.xml "app/build/outputs/apk/$app/release/app-$app-release.apk" > "$app.txt"
+            grep -q "trusted.LauncherActivity" "$app.txt"
+          done
+          for part in RunLogWidgetReceiver ConfigureActivity SyncWatchActivity '"setup"'; do
+            grep -q "$part" runlog.txt || { echo "::error::Run Log is missing $part"; exit 1; }
+            if grep -q "$part" paharet.txt; then echo "::error::På håret still has $part"; exit 1; fi
+          done
+
       # One release holds both apps. Each app picks its own APK from it (Updater.kt, BuildConfig.APK_NAME).
       # The copies without a version number (run-log.apk, paharet.apk) are what the app store links to:
       # github.com/emmmerino/Widgets/releases/latest/download/paharet.apk is always the newest.

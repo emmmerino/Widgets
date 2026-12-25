@@ -1,6 +1,6 @@
 name: Widget previews
 
-# Draws the widget with the example data in an Android emulator, light and dark at
+# Draws Run Log's widget with the example data in an Android emulator, light and dark at
 # several sizes, and attaches the PNGs as "widget-previews" to the run.
 on:
   pull_request:
@@ -30,7 +30,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Build test APKs
-        run: ./gradlew --no-daemon assembleRunlogDebug assembleRunlogDebugAndroidTest assemblePaharetDebug assemblePaharetDebugAndroidTest
+        run: ./gradlew --no-daemon assembleRunlogDebug assembleRunlogDebugAndroidTest
       - name: Render on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -41,20 +41,15 @@ jobs:
           disk-size: 2048M
           # Run the test with adb rather than Gradle: Gradle uninstalls the app afterwards,
           # and the pictures with it.
-          # Both apps: run-log-*.png and paharet-*.png.
+          # The pictures: run-log-*.png.
           script: |
             adb install -r app/build/outputs/apk/runlog/debug/app-runlog-debug.apk
             adb install -r app/build/outputs/apk/androidTest/runlog/debug/app-runlog-debug-androidTest.apk
             adb shell am instrument -w io.github.emmmerino.widgets.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
             grep -q "^OK" instrument.txt
-            adb install -r app/build/outputs/apk/paharet/debug/app-paharet-debug.apk
-            adb install -r app/build/outputs/apk/androidTest/paharet/debug/app-paharet-debug-androidTest.apk
-            adb shell am instrument -w app.paharet.test/androidx.test.runner.AndroidJUnitRunner | tee instrument2.txt
-            grep -q "^OK" instrument2.txt
-            mkdir -p previews/run-log previews/paharet
+            mkdir -p previews/run-log
             adb pull /sdcard/Android/data/io.github.emmmerino.widgets/files/previews/. previews/run-log/
-            adb pull /sdcard/Android/data/app.paharet/files/previews/. previews/paharet/
-            for d in run-log paharet; do for f in previews/$d/*.png; do mv "$f" "previews/$d-$(basename "$f")"; done; rmdir previews/$d; done
+            for d in run-log; do for f in previews/$d/*.png; do mv "$f" "previews/$d-$(basename "$f")"; done; rmdir previews/$d; done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

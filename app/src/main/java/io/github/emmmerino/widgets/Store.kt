@@ -23,7 +23,7 @@ object Store {
 
     /** The site: what was typed or linked in, or (an app without manual setup) always the built-in address. */
     fun baseUrl(c: Context): String =
-        (prefs(c).getString("url", "") ?: "").ifBlank { if (Brand.manualSetup) "" else BuildConfig.SITE_URL }
+        (prefs(c).getString("url", "") ?: "").ifBlank { if (widgetBrand.manualSetup) "" else BuildConfig.SITE_URL }
     fun key(c: Context): String = prefs(c).getString("key", "") ?: ""
     fun isSetUp(c: Context) = baseUrl(c).isNotBlank() && key(c).isNotBlank()
 
@@ -60,7 +60,7 @@ object Store {
     /** Fetches widgets.json and saves it. Returns null when it worked, else a short reason. */
     suspend fun refresh(c: Context): String? = withContext(Dispatchers.IO) {
         val ctx = c.applicationContext
-        if (!isSetUp(ctx)) return@withContext Brand.notConnected.also { setStatus(ctx, it) }
+        if (!isSetUp(ctx)) return@withContext widgetBrand.notConnected.also { setStatus(ctx, it) }
         status.value = status(ctx).value.copy(loading = true)
         val error = try {
             val url = "${baseUrl(ctx)}/api/widgets?key=${Uri.encode(key(ctx))}"
@@ -94,7 +94,7 @@ object Store {
                         prefs(ctx).edit().putLong("lastOk", System.currentTimeMillis()).apply()
                         null
                     }
-                    401 -> Brand.wrongKey
+                    401 -> widgetBrand.wrongKey
                     404 -> "run-log has no widgets.json yet (404)"
                     503 -> "WIDGET_KEY isn't set in Cloudflare yet (503)"
                     else -> "run-log answered $code" + (errorText(conn)?.let { ": $it" } ?: "")

@@ -126,7 +126,7 @@ sealed interface Block {
 data class Palette(
     val bg: Long, val surface: Long, val sunk: Long, val ink: Long, val muted: Long, val line: Long,
     val accent: Long, val good: Long, val warn: Long, val bad: Long,
-    /** A paler accent (run-log's track), and the other end of the page's gradient (På håret's field). */
+    /** A paler accent (run-log's track), and the other end of the page's gradient. */
     val accentSoft: Long = sunk, val bg2: Long = bg,
 ) {
     fun tone(t: Tone, fallback: Long = ink) = when (t) {
