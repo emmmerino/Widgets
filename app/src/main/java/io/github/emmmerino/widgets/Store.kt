@@ -27,6 +27,9 @@ object Store {
     fun key(c: Context): String = prefs(c).getString("key", "") ?: ""
     fun isSetUp(c: Context) = baseUrl(c).isNotBlank() && key(c).isNotBlank()
 
+    /** The widget has shown real data, but the key has stopped working. */
+    fun wasSetUp(c: Context) = !isSetUp(c) && prefs(c).getLong("lastOk", 0) > 0
+
     fun save(c: Context, url: String, key: String) {
         prefs(c).edit().putString("url", normalizeUrl(url)).putString("key", key.trim()).apply()
     }
@@ -38,7 +41,7 @@ object Store {
     }
 
     /** Where a tap on a widget goes: the site, opened in this app (see siteIntent). */
-    fun appUrl(c: Context): String? = baseUrl(c).takeIf { it.isNotBlank() }?.let { "$it/" }
+    fun appUrl(c: Context): String? = baseUrl(c).takeIf { it.isNotBlank() }?.let { it + widgetBrand.tapPath }
 
     @Synchronized
     fun feed(c: Context): StateFlow<Feed?> {
@@ -62,7 +65,8 @@ object Store {
         val ctx = c.applicationContext
         if (!isSetUp(ctx)) return@withContext widgetBrand.notConnected.also { setStatus(ctx, it) }
         status.value = status(ctx).value.copy(loading = true)
-        val error = try {
+        val source = widgetBrand.source
+        val error = if (source != null) fromSource(ctx, source) else try {
             val url = "${baseUrl(ctx)}/api/widgets?key=${Uri.encode(key(ctx))}"
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
@@ -88,10 +92,7 @@ object Store {
                             return@withContext (if (body.trimStart().startsWith("<")) ACCESS_BLOCKS else "run-log sent something that isn't widgets.json")
                                 .also { setStatus(ctx, it) }
                         }
-                        val f = cacheFile(ctx)
-                        File(f.path + ".tmp").apply { writeText(body); renameTo(f) }
-                        (feed(ctx) as MutableStateFlow).value = feed
-                        prefs(ctx).edit().putLong("lastOk", System.currentTimeMillis()).apply()
+                        keep(ctx, body, feed)
                         null
                     }
                     401 -> widgetBrand.wrongKey
@@ -103,10 +104,28 @@ object Store {
                 conn.disconnect()
             }
         } catch (e: Exception) {
-            "No connection: ${e.message ?: e.javaClass.simpleName}"
+            "${widgetBrand.noConnection}: ${e.message ?: e.javaClass.simpleName}"
         }
         setStatus(ctx, error)
         error
+    }
+
+    private fun fromSource(c: Context, source: (String) -> String): String? = try {
+        val body = source(key(c))
+        keep(c, body, Feed.parse(body))
+        null
+    } catch (e: SourceError) {
+        if (e.signedOut) prefs(c).edit().remove("key").apply()
+        e.message
+    } catch (e: Exception) {
+        "${widgetBrand.noConnection}: ${e.message ?: e.javaClass.simpleName}"
+    }
+
+    private fun keep(c: Context, body: String, feed: Feed) {
+        val f = cacheFile(c)
+        File(f.path + ".tmp").apply { writeText(body); renameTo(f) }
+        (feed(c) as MutableStateFlow).value = feed
+        prefs(c).edit().putLong("lastOk", System.currentTimeMillis()).apply()
     }
 
     private const val ACCESS_BLOCKS =

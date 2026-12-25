@@ -38,8 +38,8 @@ data class Feed(
             return Feed(
                 updated = o.optStringOrNull("updated")?.let { parseInstant(it) },
                 asOf = o.optStringOrNull("asOf")?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
-                light = Palette.from(theme?.optJSONObject("light"), Palette.LIGHT),
-                dark = Palette.from(theme?.optJSONObject("dark"), Palette.DARK),
+                light = Palette.from(theme?.optJSONObject("light"), Brand.light),
+                dark = Palette.from(theme?.optJSONObject("dark"), Brand.dark),
                 widgets = o.optJSONArray("widgets").objects().mapNotNull { WidgetSpec.from(it) },
             )
         }

@@ -15,9 +15,11 @@ import androidx.core.graphics.drawable.IconCompat
  */
 const val LAUNCHER = "com.google.androidbrowserhelper.trusted.LauncherActivity"
 
-/** Opens [url] (a page of the site) in the app, full screen. */
+/** Opens [url] (a page of the site) in the app, full screen, or (WidgetBrand.companion) in the site's own app. */
 fun siteIntent(c: Context, url: String? = null): Intent =
-    Intent(Intent.ACTION_VIEW, url?.let { Uri.parse(it) }).setClassName(c, LAUNCHER)
+    if (Brand.widget?.companion == true) Intent(Intent.ACTION_VIEW, Uri.parse(url ?: "${BuildConfig.SITE_URL}/")).setClass(c, OpenSiteActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    else Intent(Intent.ACTION_VIEW, url?.let { Uri.parse(it) }).setClassName(c, LAUNCHER)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
 /** The long-press shortcut on the app icon to the widget and update screen. */

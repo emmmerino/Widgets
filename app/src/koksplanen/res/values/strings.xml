@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Not just "Köksplanen": the web app has that name on the home screen. -->
+    <string name="app_name">Köksplanen widget</string>
+    <string name="widget_name">Veckomeny</string>
+    <string name="widget_description">Kvällens middag och resten av veckan</string>
+    <!-- Not used: this app doesn't open the site full screen. -->
+    <string name="asset_statements" translatable="false">[]</string>
+</resources>

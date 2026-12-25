@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "widgets": [
+    {
+      "id": "week",
+      "title": "Veckomeny",
+      "blocks": [{ "type": "text", "text": "Ikväll: Köttbullar med potatismos" }],
+      "art": {
+        "kind": "menu",
+        "days": [
+          { "day": 0, "title": "Köttbullar med potatismos", "plate": "split:meatballs+mash+salad" },
+          { "day": 1, "title": "Tacos", "plate": "tacos" },
+          { "day": 2, "title": "Ugnsbakad lax med kokt potatis", "plate": "split:salmon+potatoes+dill" },
+          { "day": 3, "title": "Rester", "plate": "rester" },
+          { "day": 4, "title": "Hemmagjord pizza", "plate": "pizza" },
+          { "day": 5, "title": "Kycklingcurry med ris", "plate": "bowl:curry+rice", "speed": true }
+        ]
+      }
+    }
+  ]
+}

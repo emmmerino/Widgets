@@ -11,6 +11,7 @@ class App : Application() {
             NotificationChannel(Updater.CHANNEL, Brand.updatesChannel, NotificationManager.IMPORTANCE_DEFAULT)
         )
         RefreshWorker.schedule(this)
-        addSettingsShortcut(this)
+        if (Brand.widget?.daily == true) NewDayWorker.schedule(this)
+        if (Brand.widget?.companion != true) addSettingsShortcut(this)
     }
 }

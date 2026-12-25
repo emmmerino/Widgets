@@ -24,9 +24,9 @@ android {
         buildConfigField("String", "RELEASES_API", "\"https://api.github.com/repos/emmmerino/Widgets/releases/latest\"")
     }
 
-    // One app per site: it opens its site in full screen (a Trusted Web Activity) and can have the site's
-    // home screen widgets. What differs is set here and in src/<flavor>/ (Brand.kt, names, icon, colours).
-    // All are signed with the same key and published in the same release (.github/workflows/build.yml).
+    // One app per site: each opens its site in full screen (a Trusted Web Activity), and Run Log
+    // also has the site's home screen widgets. What differs is set here and in src/<flavor>/ (Brand.kt, names, icon, colours).
+    // Köksplanen is only the widget. All are signed with the same key and published in the same release (.github/workflows/build.yml).
     flavorDimensions += "site"
     productFlavors {
         create("runlog") {
@@ -34,6 +34,12 @@ android {
             // The first app's id, so it updates in place over Run Log Widgets and the placed widgets stay.
             applicationId = "io.github.emmmerino.widgets"
             site("https://run-log.emmmetswe.workers.dev", setupScheme = "runlogwidgets", apkName = "run-log")
+        }
+        // Only the widget: the site is a web app that is installed on its own (WidgetBrand.companion).
+        create("koksplanen") {
+            dimension = "site"
+            applicationId = "app.koksplanen.widget"
+            site("https://emmmerino.github.io/koksplanen", setupScheme = "koksplanen-widget", apkName = "koksplanen")
         }
     }
 

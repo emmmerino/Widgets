@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Köksplanen is only the widget (WidgetBrand.companion): its icon opens MainActivity, and the site opens as
+     the web app it is installed as, so the full-screen site and its notifications are taken out. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- Lets OpenSiteActivity find the installed web app. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="emmmerino.github.io" />
+        </intent>
+    </queries>
+
+    <!-- No backup: the widget's key is a sign-in, and belongs on this phone only. -->
+    <application android:allowBackup="false">
+        <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity" tools:node="remove" />
+        <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" tools:node="remove" />
+        <activity android:name=".SyncWatchActivity" tools:node="remove" />
+        <!-- There is only one widget to choose. -->
+        <activity android:name=".ConfigureActivity" tools:node="remove" />
+        <activity android:name=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".OpenSiteActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>

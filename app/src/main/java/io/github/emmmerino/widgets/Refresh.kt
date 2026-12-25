@@ -12,6 +12,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 /**
@@ -23,7 +27,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val error = if (Brand.widget != null) Store.refresh(applicationContext).also { RunLogWidget().updateAll(applicationContext) } else null
         Updater.checkInBackground(applicationContext)
         // A network error is retried by WorkManager; a wrong key or missing setup waits for the next run.
-        return if (error != null && error.startsWith("No connection") && runAttemptCount < 3) Result.retry() else Result.success()
+        return if (error != null && error.startsWith(widgetBrand.noConnection) && runAttemptCount < 3) Result.retry() else Result.success()
     }
 
     companion object {
@@ -45,10 +49,37 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             WorkManager.getInstance(c).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, req)
         }
 
+        /** The site was just opened from the widget: look a few times while you are likely done changing things there. */
+        fun soon(c: Context) {
+            for (minutes in listOf(1L, 4L, 12L)) {
+                val req = OneTimeWorkRequestBuilder<RefreshWorker>().setConstraints(online).setInitialDelay(minutes, TimeUnit.MINUTES).build()
+                WorkManager.getInstance(c).enqueueUniqueWork("refresh-in-$minutes", ExistingWorkPolicy.REPLACE, req)
+            }
+        }
+
         /** The site just started a Garmin sync (its Fetch buttons): watch for the new widgets.json. */
         fun watchSync(c: Context) {
             val req = OneTimeWorkRequestBuilder<SyncWatchWorker>().setConstraints(online).build()
             WorkManager.getInstance(c).enqueueUniqueWork(WATCH, ExistingWorkPolicy.REPLACE, req)
+        }
+    }
+}
+
+/** Redraws the widgets just after midnight, with or without a network, so "today" is the right day (WidgetBrand.daily). */
+class NewDayWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        RunLogWidget().updateAll(applicationContext)
+        schedule(applicationContext)
+        return Result.success()
+    }
+
+    companion object {
+        /** One job per date, so the running one can plan the next, and planning twice does nothing. */
+        fun schedule(c: Context) {
+            val next = LocalDate.now().plusDays(1)
+            val wait = Duration.between(ZonedDateTime.now(), next.atStartOfDay(ZoneId.systemDefault())).seconds + 20
+            val req = OneTimeWorkRequestBuilder<NewDayWorker>().setInitialDelay(wait, TimeUnit.SECONDS).build()
+            WorkManager.getInstance(c).enqueueUniqueWork("new-day-$next", ExistingWorkPolicy.KEEP, req)
         }
     }
 }
