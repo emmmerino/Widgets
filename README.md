@@ -33,7 +33,7 @@ app/src/main/java/.../ConfigureActivity.kt  when you place a widget: which one i
 app/src/main/java/.../MainActivity.kt  widget connection and updates (long-press the app icon)
 app/src/main/java/.../Updater.kt       self-update from this repo's GitHub releases
 app/src/<flavor>/                      Brand.kt (texts, colours), names, icon, example data
-.github/workflows/build.yml            builds both signed APKs; on main also publishes them as one release
+.github/workflows/build.yml            builds both signed APKs; on main also publishes the ones that changed as a release
 .github/workflows/previews.yml         pull requests: draws both apps' widgets in an emulator ("widget-previews")
 signing/release.p12                    the signing key (both apps), locked with the KEYSTORE_PASSWORD secret
 ```
@@ -59,7 +59,10 @@ New phone: same steps. Nothing else moves.
 
 ## Updates
 
-Every change merged to `main` builds a new version (GitHub Actions) and publishes it as a release.
+Every change merged to `main` builds a new version (GitHub Actions) and publishes it as a release, with
+only the apps whose code changed: `app/src/runlog/` is Run Log, `app/src/paharet/` is På håret, and the
+shared code (`app/src/main/`, Gradle files) is both. An app that didn't change offers no update; its
+`<app>.apk` link keeps pointing at its last version. A change to docs or workflows only makes no release.
 The apps check once a day and show a notification; tap it and then **Install update**. The
 first time, Android asks to allow installs from the app.
 
