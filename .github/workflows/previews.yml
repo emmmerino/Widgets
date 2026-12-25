@@ -42,7 +42,9 @@ jobs:
           # Run the test with adb rather than Gradle: Gradle uninstalls the app afterwards,
           # and the pictures with it.
           # The pictures: run-log-*.png and koksplanen-*.png.
+          # Offline: otherwise the app's own refresh finds that the test's key is made up, and forgets it.
           script: |
+            adb shell cmd connectivity airplane-mode enable
             adb install -r app/build/outputs/apk/runlog/debug/app-runlog-debug.apk
             adb install -r app/build/outputs/apk/androidTest/runlog/debug/app-runlog-debug-androidTest.apk
             adb shell am instrument -w io.github.emmmerino.widgets.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt

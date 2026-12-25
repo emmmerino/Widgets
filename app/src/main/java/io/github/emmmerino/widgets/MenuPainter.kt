@@ -10,6 +10,9 @@ import android.graphics.Typeface
 import java.time.LocalDate
 import kotlin.math.min
 
+/** A day's part of the widget, in dp. */
+class Place(val meal: Art.Meal, val left: Float, val top: Float, val width: Float, val height: Float)
+
 /**
  * Köksplanen's week: tonight as a poster, with the plate (PlatePainter) running off the edge, and the
  * coming days with a small plate each. Drawn in dp on a canvas ArtPainter has already scaled.
@@ -23,7 +26,10 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
     private val mustard = 0xFFF2C744
     private val ghost = mix(p.muted, p.surface, .55f)
 
-    fun draw(menu: Art.Menu, today: LocalDate) {
+    private val places = ArrayList<Place>()
+
+    /** Draws the week and says where each day is, so a tap on a day can't miss what is drawn there. */
+    fun draw(menu: Art.Menu, today: LocalDate): List<Place> {
         val week = menu.week(today)
         c.save()
         c.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, w, h), CORNER, CORNER, Path.Direction.CW) })
@@ -42,6 +48,12 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
             }
         }
         c.restore()
+        return places
+    }
+
+    private fun place(m: Art.Meal, l: Float, t: Float, r: Float, b: Float) {
+        val left = l.coerceAtLeast(0f); val top = t.coerceAtLeast(0f)
+        places += Place(m, left, top, r.coerceAtMost(w) - left, b.coerceAtMost(h) - top)
     }
 
     /** One row high: tonight, and in a wide widget the next days as plates. */
@@ -49,6 +61,7 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
         val wide = w >= 260
         val part = if (wide) w * .6f else w
         ground(RectF(0f, 0f, part, h))
+        place(week[0], 0f, 0f, part, h)
         val r = h * .56f
         c.save(); c.clipRect(0f, 0f, part, h)
         plates.draw(week[0].plate, r * .62f, h * .5f, r, 0xFF9CC4AE)
@@ -65,6 +78,7 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
         val rad = min(step * .43f, (b.height() - 30f) / 2)
         days.forEachIndexed { i, m ->
             val cx = b.left + step * (i + .5f)
+            place(m, cx - step / 2, b.top, cx + step / 2, b.bottom)
             val top = b.top + (b.height() - rad * 2 - 15f) / 2
             plates.draw(m.plate, cx, top + rad, rad, ghost)
             text(m.weekday, cx, top + rad * 2 + 13f, 10.5f, p.muted, fonts.figtree, 700, center = true)
@@ -74,6 +88,7 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
     /** Tonight, upright: the plate from the top right corner, the words at the bottom. */
     private fun poster(m: Art.Meal, b: RectF) {
         ground(b)
+        place(m, b.left, b.top, b.right, b.bottom)
         c.save(); c.clipRect(b.left, b.top, b.right, b.bottom)
         val (lines, size) = fit(m.title, if (b.height() < 145) 16.5f else (b.width() * .125f).coerceIn(16f, 21f), b.width() - 24f, 3)
         val words = lines.size * size * 1.04f + 17f + 12f
@@ -88,6 +103,7 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
     /** Tonight, lying down: the words to the left, the plate off the right edge. */
     private fun banner(m: Art.Meal, b: RectF) {
         ground(b)
+        place(m, b.left, b.top, b.right, b.bottom)
         c.save(); c.clipRect(b.left, b.top, b.right, b.bottom)
         val r = min(b.height() * .66f, b.width() * .27f)
         val cx = b.right - r * .80f
@@ -119,6 +135,7 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
         val size = (step * .30f).coerceIn(12f, 15f)
         for (i in 0 until n) {
             val cy = top + step * (i + .5f)
+            place(days[i], b.left - 9f, cy - step / 2, b.right + 12f, cy + step / 2)
             if (i > 0) { fill.color = p.line.toInt(); c.drawRect(b.left + r * 2 + 8f, cy - step / 2 - .3f, b.right, cy - step / 2 + .4f, fill) }
             day(days[i], b.left + r, cy, r, b.right, size, beside = true)
         }
@@ -131,6 +148,7 @@ class MenuPainter(private val c: Canvas, private val fonts: ArtFonts, private va
         val r = min(rh * .46f, 22f)
         days.take(rows * 2).forEachIndexed { i, m ->
             val x = b.left + (i / rows) * (cw + 10f)
+            place(m, x - 5f, b.top + rh * (i % rows), x + cw + 5f, b.top + rh * (i % rows + 1))
             day(m, x + r, b.top + rh * (i % rows + .5f), r, x + cw, if (rh >= 46f) 13f else 12f, beside = false)
         }
     }

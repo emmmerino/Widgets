@@ -50,8 +50,8 @@ Connecting the widget: run-log's **Connect** (Goals) opens `runlogwidgets://setu
 ## Köksplanen's widget
 
 Tonight's dinner as a plate seen from above, and the six days after it. The site is an installed web app of its own, so
-this app is only the widget (`WidgetBrand.companion`): its icon opens the settings, and a tap on the widget opens
-the web app at the week's menu.
+this app is only the widget (`WidgetBrand.companion`): its icon opens the settings, and a tap on a day opens the web
+app where that day's dinner is chosen (`?v=plan&day=2026-12-29`).
 
 - **Data.** Köksplanen has no server, so `MenuSource.kt` reads the household's `days` and `dishes` straight from
   Firestore and makes the `widgets.json` itself (`"art": {"kind": "menu"}`). Every 30 minutes, 1, 4 and 12 minutes

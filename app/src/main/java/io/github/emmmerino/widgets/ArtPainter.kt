@@ -26,13 +26,17 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
+    /** Where each day ended up in the picture just drawn, for the widget's taps. */
+    var places: List<Place> = emptyList()
+        private set
+
     fun draw(art: Art, scale: Float): Bitmap {
         val bmp = Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         c = Canvas(bmp)
         c.scale(scale, scale)
         when (art) {
             is Art.Track -> track(art)
-            is Art.Menu -> MenuPainter(c, fonts, p, night, w, h).draw(art, LocalDate.now())
+            is Art.Menu -> places = MenuPainter(c, fonts, p, night, w, h).draw(art, LocalDate.now())
         }
         if (example && note != null) {
             val tw = width(note, 9.5f, fonts.quicksand) + 14f

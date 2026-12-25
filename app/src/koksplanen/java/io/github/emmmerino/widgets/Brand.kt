@@ -40,7 +40,7 @@ object Brand {
         notFetched = "Inte hämtad än",
         widgets = "Widget",
         noWidgets = "Veckomenyn syns här när den har hämtats.",
-        addHelp = "Håll fingret på hemskärmen, välj Widgetar och Köksplanen. Dra i kanterna för att ändra storlek. Den uppdateras var 30:e minut och strax efter att du har öppnat Köksplanen från den.",
+        addHelp = "Håll fingret på hemskärmen, välj Widgetar och Köksplanen. Dra i kanterna för att ändra storlek. Tryck på en dag för att välja dess middag. Den uppdateras var 30:e minut och strax efter att du har öppnat Köksplanen från den.",
         addToHome = "Lägg till på hemskärmen",
         chooseTitle = "Visa i den här widgeten",
         chooseFetching = "Hämtar från Köksplanen…",

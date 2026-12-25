@@ -47,7 +47,10 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontFamily
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -153,11 +156,31 @@ private fun ArtImage(spec: WidgetSpec, art: Art, feed: Feed, note: String?, exam
     )
     val views = RemoteViews(context.packageName, R.layout.widget_art)
     val said = if (art is Art.Menu) art.spoken(LocalDate.now()) else spec.spoken()
+    var places = emptyList<Place>()
     for ((id, night) in listOf(R.id.art_day to false, R.id.art_night to true)) {
-        views.setImageViewBitmap(id, ArtPainter(fonts, if (night) feed.dark else feed.light, night, w, h, note, example).draw(art, scale))
+        val painter = ArtPainter(fonts, if (night) feed.dark else feed.light, night, w, h, note, example)
+        views.setImageViewBitmap(id, painter.draw(art, scale))
+        places = painter.places
         views.setContentDescription(id, said)
     }
     AndroidRemoteViews(views, GlanceModifier.fillMaxSize())
+    if (!example) DayTaps(places)
+}
+
+/** See-through buttons over the picture: a tap on a day opens the site where that day's dinner is chosen. */
+@Composable
+private fun DayTaps(places: List<Place>) {
+    val context = LocalContext.current
+    val site = Store.appUrl(context) ?: return
+    for (p in places) {
+        val open = siteIntent(context, "$site&day=${p.meal.date ?: continue}")
+        Box(GlanceModifier.padding(start = p.left.dp, top = p.top.dp)) {
+            Box(
+                GlanceModifier.size(p.width.dp, p.height.dp).clickable(actionStartActivity(open))
+                    .semantics { contentDescription = "${p.meal.weekday}: ${p.meal.title}" },
+            ) {}
+        }
+    }
 }
 
 private fun font(context: Context, id: Int): Typeface = ResourcesCompat.getFont(context, id) ?: Typeface.DEFAULT_BOLD

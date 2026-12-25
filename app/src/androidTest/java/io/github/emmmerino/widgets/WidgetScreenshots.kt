@@ -4,7 +4,10 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.Typeface
 import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -16,9 +19,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import kotlin.math.abs
 
 /**
  * Draws the widget with the example data at common home-screen sizes, light and dark, into
@@ -59,6 +64,7 @@ class WidgetScreenshots {
                     frame.addView(view, FrameLayout.LayoutParams(w, h))
                     frame.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
                     frame.layout(0, 0, w, h)
+                    if (Brand.widget?.daily == true) checkDayTaps(frame, size, d)
                     Bitmap.createBitmap(w + pad * 2, h + pad * 2, Bitmap.Config.ARGB_8888).also {
                         val c = Canvas(it)
                         c.drawColor(if (night) 0xFF3A4048.toInt() else 0xFFB8C4CF.toInt()) // stand-in wallpaper
@@ -69,6 +75,29 @@ class WidgetScreenshots {
                 File(out, "${if (night) "dark" else "light"}-$id-$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
+    }
+
+    /** Every day drawn in the widget has its button right on top of it. */
+    private fun checkDayTaps(frame: View, size: DpSize, density: Float) {
+        // The example says it is an example and has no buttons: the made-up key must still be there.
+        assertTrue("The app has dropped the test's key (did it reach the site?)", Store.isSetUp(frame.context))
+        val menu = Store.feed(frame.context).value!!.widgets.first().art as Art.Menu
+        val face = Typeface.DEFAULT
+        val painter = ArtPainter(ArtFonts(face, face, face, face), Brand.light, false, size.width.value, size.height.value, null)
+        painter.draw(menu, 1f)
+        val buttons = ArrayList<Rect>()
+        fun look(v: View, x: Int, y: Int) {
+            if (v.hasOnClickListeners()) buttons += Rect(x, y, x + v.width, y + v.height)
+            if (v is ViewGroup) for (i in 0 until v.childCount) v.getChildAt(i).let { look(it, x + it.left, y + it.top) }
+        }
+        look(frame, 0, 0)
+        for (p in painter.places) {
+            val want = listOf(p.left, p.top, p.left + p.width, p.top + p.height).map { it * density }
+            assertTrue("No button on ${p.meal.weekday} $want at $size: $buttons", buttons.any { b ->
+                listOf(b.left, b.top, b.right, b.bottom).zip(want).all { (got, w) -> abs(got - w) <= 2 * density }
+            })
+        }
+        assertTrue("Only ${painter.places.size} days at $size", painter.places.size >= if (size.width >= 220.dp && size.height >= 100.dp) 7 else 1)
     }
 
     private fun themed(base: Context, night: Boolean): Context {
