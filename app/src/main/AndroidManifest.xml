@@ -62,7 +62,7 @@
             </intent-filter>
         </service>
 
-        <!-- An app without a widget takes out the widget parts from here on in its own manifest (src/paharet/). -->
+        <!-- An app without a widget takes out the widget parts from here on in its own manifest (src/<flavor>/). -->
         <!-- Widget connection and updates: the icon's long-press shortcut, and the site's Connect link. -->
         <activity
             android:name=".MainActivity"

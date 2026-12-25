@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- På håret (public/style.css): the pastel field, the orange tile. -->
-<resources>
-    <color name="bg">#bfe3e0</color>
-    <color name="accent">#f2a477</color>
-    <color name="icon_bg">#d8dfd5</color>
-</resources>

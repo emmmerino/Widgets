@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">På håret</string>
-    <!-- Android checks paharet.app/.well-known/assetlinks.json against this before it opens the site without an address bar. -->
-    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://paharet.app\"}}]</string>
-</resources>
