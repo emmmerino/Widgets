@@ -10,37 +10,38 @@ Two Android apps from one codebase (product flavors in `app/build.gradle.kts`):
 Each app's icon opens its site in full screen as a Trusted Web Activity (Chrome without an address
 bar: the site's `/.well-known/assetlinks.json` names the package and the signing key). So the site
 itself updates as before, sign-in and notifications are the site's own, and only the widgets are native.
+Run Log has a home screen widget; På håret has none.
 
-The widgets fetch `widgets.json` from the site's `/api/widgets` every 30 minutes, and right after a sync you
+The widget fetches `widgets.json` from the site's `/api/widgets` every 30 minutes, and right after a sync you
 start in the site (run-log's Fetch buttons open `runlogwidgets://refresh`: the app then checks every 15 seconds
-for a few minutes until the new data is there), and draw each widget
-from it, in the site's colours (light or dark with the phone): Run Log as a running track where one lap is a
-usual week, På håret as its raised blocks, podium and fire. **A new widget or a changed layout is a
-change in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`; På håret: `src/widgets.js`).
-A tap on a widget opens the app.
+for a few minutes until the new data is there), and is drawn from it, in the site's colours (light or dark with
+the phone), as a running track where one lap is a usual week. **A new widget or a changed layout is a change
+in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`). A tap on the widget opens the app.
+
+The widget code is shared (`app/src/main/`). An app has a widget when its `Brand.widget` is filled in and it has
+`res/xml/run_log_widget.xml`; one without sets `Brand.widget = null` and takes the widget out of the manifest
+(`app/src/paharet/AndroidManifest.xml`).
 
 ```
 app/src/main/java/.../Feed.kt          reads widgets.json (stat, compare, bars and text blocks; unknown ones are skipped)
 app/src/main/java/.../RunLogWidget.kt  the widget (Jetpack Glance): the picture if the widget has "art", else its blocks
-app/src/main/java/.../Art.kt           reads "art": track (Run Log), tiles and podium (På håret)
-app/src/main/java/.../ArtPainter.kt    draws them for the widget's size, once for light and once for dark
-app/src/main/java/.../SvgIcon.kt       draws the icons the site sends as SVG
+app/src/main/java/.../Art.kt           reads "art": track (Run Log)
+app/src/main/java/.../ArtPainter.kt    draws it for the widget's size, once for light and once for dark
 app/src/main/java/.../Site.kt          the site in full screen, and the icon's long-press shortcut to MainActivity
 app/src/main/java/.../Store.kt         site address and key, the last widgets.json (kept, so it works offline)
 app/src/main/java/.../Refresh.kt       fetch every 30 minutes (WorkManager), and the watch right after a sync
 app/src/main/java/.../SyncWatchActivity.kt  <scheme>://refresh from the site: starts that watch (no screen)
 app/src/main/java/.../ConfigureActivity.kt  when you place a widget: which one it shows
 app/src/main/java/.../MainActivity.kt  widget connection and updates (long-press the app icon)
+app/src/main/java/.../WidgetBrand.kt   the widget's texts, filled in by an app that has one
 app/src/main/java/.../Updater.kt       self-update from this repo's GitHub releases
 app/src/<flavor>/                      Brand.kt (texts, colours), names, icon, example data
 .github/workflows/build.yml            builds both signed APKs; on main also publishes the ones that changed as a release
-.github/workflows/previews.yml         pull requests: draws both apps' widgets in an emulator ("widget-previews")
+.github/workflows/previews.yml         pull requests: draws Run Log's widget in an emulator ("widget-previews")
 signing/release.p12                    the signing key (both apps), locked with the KEYSTORE_PASSWORD secret
 ```
 
-Connecting the widget: run-log's **Connect** (Goals) opens `runlogwidgets://setup?url=...&key=...`;
-På håret's **Lägg till widget** (Profil, shown only in the app) opens `paharet-widget://setup?key=...`,
-and the app then puts a widget on the home screen.
+Connecting the widget: run-log's **Connect** (Goals) opens `runlogwidgets://setup?url=...&key=...`.
 
 The APKs: `releases/latest/download/run-log.apk` and `.../paharet.apk` are always the newest, and the
 app store (emanuel.dad) links there.
@@ -51,9 +52,8 @@ app store (emanuel.dad) links there.
    `run-log.apk` or `paharet.apk`.
 2. Open it. Android asks to allow installs from your browser ("unknown sources"): allow, install.
 3. Open the app. Run Log: go to **Goals** and tap **Connect** under Home screen widgets (or long-press the
-   app icon > Widgets and updates, and type in the address and key). På håret: sign in, go to **Profil**
-   and tap **Lägg till widget**.
-4. Long-press the home screen > **Widgets** > the app, or tap **Add to home screen** in the app.
+   app icon > Widgets and updates, and type in the address and key). På håret: sign in.
+4. Run Log's widget: long-press the home screen > **Widgets** > **Run Log**, or tap **Add to home screen** in the app.
 
 New phone: same steps. Nothing else moves.
 

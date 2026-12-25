@@ -6,23 +6,9 @@ package io.github.emmmerino.widgets
  */
 object Brand {
     const val title = "Run Log"
-    const val siteName = "run-log"
-    /** Address and key can be typed in by hand (run-log can live at any address). */
-    const val manualSetup = true
     val light = Palette.LIGHT
     val dark = Palette.DARK
 
-    const val connectHelp = "Easiest: open Run Log, go to Goals and tap Connect under Home screen widgets. Or fill in the address and key here."
-    const val linkMissing = "The link was missing the address or the key."
-    fun connected(url: String) = "Connected to $url"
-    const val saveAndFetch = "Save and fetch"
-    const val fetching = "Fetching…"
-    fun lastFetched(time: String) = "Last fetched $time"
-    const val notFetched = "Not fetched yet"
-    const val widgets = "Widgets"
-    const val noWidgets = "None yet: they show up here once run-log answers."
-    const val addHelp = "Add one: long-press the home screen, Widgets, Run Log. Long-press a placed widget and choose Settings to pick which one it shows. It refreshes every 30 minutes, and within a minute of a sync you start with Fetch; a tap opens Run Log."
-    const val addToHome = "Add to home screen"
     const val openSite = "Open Run Log"
 
     const val version = "Version"
@@ -39,12 +25,28 @@ object Brand {
     const val shortcut = "Widgets and updates"
     const val updatesChannel = "App updates"
 
-    const val chooseTitle = "Show in this widget"
-    const val chooseFetching = "Fetching from run-log…"
-    const val chooseConnectFirst = "Connect to run-log in the Run Log app first. The widget will show the first one meanwhile."
-    const val widgetWaiting = "Waiting for run-log…"
-    const val widgetConnect = "Tap to connect to run-log"
-    const val example = "Example"
-    const val notConnected = "Not connected to run-log yet"
-    const val wrongKey = "Wrong key (401). Check WIDGET_KEY, or tap Connect in run-log again."
+    val widget: WidgetBrand? = WidgetBrand(
+        // Address and key can be typed in by hand (run-log can live at any address).
+        manualSetup = true,
+        siteName = "run-log",
+        connectHelp = "Easiest: open Run Log, go to Goals and tap Connect under Home screen widgets. Or fill in the address and key here.",
+        linkMissing = "The link was missing the address or the key.",
+        connected = { url -> "Connected to $url" },
+        saveAndFetch = "Save and fetch",
+        fetching = "Fetching…",
+        lastFetched = { time -> "Last fetched $time" },
+        notFetched = "Not fetched yet",
+        widgets = "Widgets",
+        noWidgets = "None yet: they show up here once run-log answers.",
+        addHelp = "Add one: long-press the home screen, Widgets, Run Log. Long-press a placed widget and choose Settings to pick which one it shows. It refreshes every 30 minutes, and within a minute of a sync you start with Fetch; a tap opens Run Log.",
+        addToHome = "Add to home screen",
+        chooseTitle = "Show in this widget",
+        chooseFetching = "Fetching from run-log…",
+        chooseConnectFirst = "Connect to run-log in the Run Log app first. The widget will show the first one meanwhile.",
+        widgetWaiting = "Waiting for run-log…",
+        widgetConnect = "Tap to connect to run-log",
+        example = "Example",
+        notConnected = "Not connected to run-log yet",
+        wrongKey = "Wrong key (401). Check WIDGET_KEY, or tap Connect in run-log again.",
+    )
 }

@@ -116,7 +116,7 @@ private fun Content(feed: Feed?, chosen: String?) {
     val ready = Store.isSetUp(context)
     if (spec?.art != null) {
         Box(GlanceModifier.fillMaxSize().cornerRadius(24.dp).clickable(tap)) {
-            ArtImage(spec, spec.art, feed, if (ready) feed.updatedLabel() else Brand.example, example = !ready)
+            ArtImage(spec, spec.art, feed, if (ready) feed.updatedLabel() else widgetBrand.example, example = !ready)
         }
         return
     }
@@ -127,9 +127,9 @@ private fun Content(feed: Feed?, chosen: String?) {
             .padding(horizontal = PAD_H, vertical = PAD_V).clickable(tap),
     ) {
         when {
-            spec == null -> Message(if (Store.isSetUp(context)) Brand.widgetWaiting else Brand.widgetConnect, colors)
+            spec == null -> Message(if (Store.isSetUp(context)) widgetBrand.widgetWaiting else widgetBrand.widgetConnect, colors)
             // Until it is connected the widget shows example data, marked as such.
-            else -> Widget(spec, if (Store.isSetUp(context)) feed.updatedLabel() else Brand.example, colors)
+            else -> Widget(spec, if (Store.isSetUp(context)) feed.updatedLabel() else widgetBrand.example, colors)
         }
     }
 }

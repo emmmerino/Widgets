@@ -14,11 +14,13 @@ import androidx.work.WorkerParameters
 import kotlinx.coroutines.delay
 import java.util.concurrent.TimeUnit
 
-/** Fetches widgets.json every 30 minutes (when there is a network) and redraws every widget. Right after a sync: SyncWatchWorker. */
+/**
+ * Fetches widgets.json every 30 minutes (when there is a network) and redraws every widget. Right after a sync: SyncWatchWorker.
+ * Also looks for a new version of the app, which is all it does in an app without a widget.
+ */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val error = Store.refresh(applicationContext)
-        RunLogWidget().updateAll(applicationContext)
+        val error = if (Brand.widget != null) Store.refresh(applicationContext).also { RunLogWidget().updateAll(applicationContext) } else null
         Updater.checkInBackground(applicationContext)
         // A network error is retried by WorkManager; a wrong key or missing setup waits for the next run.
         return if (error != null && error.startsWith("No connection") && runAttemptCount < 3) Result.retry() else Result.success()
@@ -31,8 +33,11 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun schedule(c: Context) {
-            val req = PeriodicWorkRequestBuilder<RefreshWorker>(30, TimeUnit.MINUTES).setConstraints(online).build()
-            WorkManager.getInstance(c).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+            // Without a widget there is only the update check, which looks at most once a day.
+            val minutes = if (Brand.widget != null) 30L else 12 * 60L
+            val req = PeriodicWorkRequestBuilder<RefreshWorker>(minutes, TimeUnit.MINUTES).setConstraints(online).build()
+            // UPDATE: an app that already runs every 30 minutes gets the new interval, and its next run stays put.
+            WorkManager.getInstance(c).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
         fun now(c: Context) {

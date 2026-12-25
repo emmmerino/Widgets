@@ -24,8 +24,8 @@ android {
         buildConfigField("String", "RELEASES_API", "\"https://api.github.com/repos/emmmerino/Widgets/releases/latest\"")
     }
 
-    // One app per site: each opens its site in full screen (a Trusted Web Activity) and has the site's
-    // home screen widgets. What differs is set here and in src/<flavor>/ (Brand.kt, names, icon, colours).
+    // One app per site: each opens its site in full screen (a Trusted Web Activity), and Run Log
+    // also has the site's home screen widgets. What differs is set here and in src/<flavor>/ (Brand.kt, names, icon, colours).
     // Both are signed with the same key and published in the same release (.github/workflows/build.yml).
     flavorDimensions += "site"
     productFlavors {
@@ -38,7 +38,7 @@ android {
         create("paharet") {
             dimension = "site"
             applicationId = "app.paharet"
-            site("https://paharet.app", setupScheme = "paharet-widget", apkName = "paharet")
+            site("https://paharet.app", apkName = "paharet")
         }
     }
 
@@ -91,8 +91,8 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
 
-/** The site this app opens and gets its widgets from, the link scheme its Connect button uses, and the APK's name in releases. */
-fun com.android.build.api.dsl.ApplicationProductFlavor.site(url: String, setupScheme: String, apkName: String) {
+/** The site this app opens (and gets its widgets from), the APK's name in releases, and in an app with widgets the link scheme of the site's Connect button. */
+fun com.android.build.api.dsl.ApplicationProductFlavor.site(url: String, apkName: String, setupScheme: String = "") {
     buildConfigField("String", "SITE_URL", "\"$url\"")
     buildConfigField("String", "SETUP_SCHEME", "\"$setupScheme\"")
     buildConfigField("String", "APK_NAME", "\"$apkName\"")

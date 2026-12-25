@@ -48,11 +48,11 @@ class ConfigureActivity : ComponentActivity() {
                     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(Brand.chooseTitle, style = MaterialTheme.typography.headlineMedium)
+                    Text(widgetBrand.chooseTitle, style = MaterialTheme.typography.headlineMedium)
                     val widgets = feed?.widgets.orEmpty()
                     if (widgets.isEmpty()) {
                         Text(
-                            if (Store.isSetUp(this@ConfigureActivity)) Brand.chooseFetching else Brand.chooseConnectFirst,
+                            if (Store.isSetUp(this@ConfigureActivity)) widgetBrand.chooseFetching else widgetBrand.chooseConnectFirst,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

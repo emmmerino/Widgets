@@ -67,22 +67,23 @@ class MainActivity : ComponentActivity() {
 
     /**
      * <setup scheme>://setup?url=...&key=... from the site: runlogwidgets:// from run-log's Connect button,
-     * paharet-widget:// (key only) from "Lägg till widget" in På håret, which also puts a widget on the
-     * home screen right away when there is none yet.
+     * or key only in an app without manual setup, which also puts a widget on the home screen right away
+     * when there is none yet.
      */
     private fun handleSetupLink(intent: Intent?) {
+        if (Brand.widget == null) return
         val data = intent?.data ?: return
         if (data.scheme != BuildConfig.SETUP_SCHEME || data.host != "setup") return
-        val url = data.getQueryParameter("url")?.takeIf { it.isNotBlank() } ?: BuildConfig.SITE_URL.takeIf { !Brand.manualSetup }
+        val url = data.getQueryParameter("url")?.takeIf { it.isNotBlank() } ?: BuildConfig.SITE_URL.takeIf { !widgetBrand.manualSetup }
         val key = data.getQueryParameter("key")
         if (url.isNullOrBlank() || key.isNullOrBlank()) {
-            linkMessage.value = Brand.linkMissing
+            linkMessage.value = widgetBrand.linkMissing
             return
         }
         Store.save(this, url, key)
-        linkMessage.value = Brand.connected(Store.baseUrl(this))
+        linkMessage.value = widgetBrand.connected(Store.baseUrl(this))
         RefreshWorker.now(this)
-        if (!Brand.manualSetup) {
+        if (!widgetBrand.manualSetup) {
             val awm = AppWidgetManager.getInstance(this)
             val placed = awm.getAppWidgetIds(ComponentName(this, RunLogWidgetReceiver::class.java)).isNotEmpty()
             if (!placed && awm.isRequestPinAppWidgetSupported) {
@@ -94,6 +95,26 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Screen(linkMessage: String?) {
+    val context = LocalContext.current
+
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
+            .verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Text(Brand.title, style = MaterialTheme.typography.headlineMedium)
+        if (linkMessage != null) Text(linkMessage, color = MaterialTheme.colorScheme.primary)
+
+        Button(onClick = { context.startActivity(siteIntent(context)) }) { Text(Brand.openSite) }
+
+        if (Brand.widget != null) WidgetSections(linkMessage)
+        UpdateSection()
+    }
+}
+
+/** The widget: its connection to the site, and what it can show. */
+@Composable
+private fun WidgetSections(linkMessage: String?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val feed by Store.feed(context).collectAsState()
@@ -107,62 +128,49 @@ private fun Screen(linkMessage: String?) {
     }
     LaunchedEffect(linkMessage) { if (Store.isSetUp(context)) fetch() }
 
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding()
-            .verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(Brand.title, style = MaterialTheme.typography.headlineMedium)
-        if (linkMessage != null) Text(linkMessage, color = MaterialTheme.colorScheme.primary)
-
-        Button(onClick = { context.startActivity(siteIntent(context)) }) { Text(Brand.openSite) }
-
-        Section(Brand.siteName) {
-            Text(Brand.connectHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(10.dp))
-            if (Brand.manualSetup) OutlinedTextField(
-                url, { url = it }, label = { Text("Address") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            )
-            if (Brand.manualSetup) OutlinedTextField(
-                key, { key = it }, label = { Text("WIDGET_KEY") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
-            )
-            Spacer(Modifier.height(10.dp))
-            Button(onClick = { Store.save(context, url, key); url = Store.baseUrl(context); fetch() }, enabled = !status.loading) {
-                Text(if (status.loading) Brand.fetching else Brand.saveAndFetch)
-            }
-            Spacer(Modifier.height(6.dp))
-            val okText = if (status.lastOk > 0) Brand.lastFetched(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(status.lastOk))) else Brand.notFetched
-            Text(okText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            status.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    Section(widgetBrand.siteName) {
+        Text(widgetBrand.connectHelp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(10.dp))
+        if (widgetBrand.manualSetup) OutlinedTextField(
+            url, { url = it }, label = { Text("Address") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+        )
+        if (widgetBrand.manualSetup) OutlinedTextField(
+            key, { key = it }, label = { Text("WIDGET_KEY") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            visualTransformation = PasswordVisualTransformation(),
+        )
+        Spacer(Modifier.height(10.dp))
+        Button(onClick = { Store.save(context, url, key); url = Store.baseUrl(context); fetch() }, enabled = !status.loading) {
+            Text(if (status.loading) widgetBrand.fetching else widgetBrand.saveAndFetch)
         }
+        Spacer(Modifier.height(6.dp))
+        val okText = if (status.lastOk > 0) widgetBrand.lastFetched(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(status.lastOk))) else widgetBrand.notFetched
+        Text(okText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        status.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+    }
 
-        Section(Brand.widgets) {
-            val widgets = feed?.widgets.orEmpty()
-            if (widgets.isEmpty()) {
-                Text(Brand.noWidgets, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            widgets.forEach { w ->
-                Spacer(Modifier.height(8.dp))
-                Text(w.title, style = MaterialTheme.typography.labelLarge)
-                Text(w.blocks.joinToString(" · ") { it.summary() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                Brand.addHelp,
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val awm = AppWidgetManager.getInstance(context)
-            if (awm.isRequestPinAppWidgetSupported) {
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { awm.requestPinAppWidget(ComponentName(context, RunLogWidgetReceiver::class.java), null, null) }) {
-                    Text(Brand.addToHome)
-                }
+    Section(widgetBrand.widgets) {
+        val widgets = feed?.widgets.orEmpty()
+        if (widgets.isEmpty()) {
+            Text(widgetBrand.noWidgets, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        widgets.forEach { w ->
+            Spacer(Modifier.height(8.dp))
+            Text(w.title, style = MaterialTheme.typography.labelLarge)
+            Text(w.blocks.joinToString(" · ") { it.summary() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            widgetBrand.addHelp,
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val awm = AppWidgetManager.getInstance(context)
+        if (awm.isRequestPinAppWidgetSupported) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { awm.requestPinAppWidget(ComponentName(context, RunLogWidgetReceiver::class.java), null, null) }) {
+                Text(widgetBrand.addToHome)
             }
         }
-
-        UpdateSection()
     }
 }
 
