@@ -40,38 +40,45 @@
     "kind": "week",
     "text": "34.2",
     "unit": "km",
-    "label": "last 7 days · ski 6.0 km",
+    "label": "Last 7 days",
     "next": "Tomorrow: 9 km aerobic base",
-    "field": {
-     "light": "#cf3b25",
-     "dark": "#a12f1c"
-    },
-    "lane": {
-     "light": "#ae301c",
-     "dark": "#762214"
-    },
     "goals": [
      {
       "now": 263,
       "want": 305,
-      "unit": "TSS"
+      "unit": "TSS",
+      "color": {
+       "light": "#cf3b25",
+       "dark": "#ff6a4d"
+      }
      },
      {
       "now": 1,
       "want": 2,
-      "unit": "hard"
+      "unit": "hard",
+      "color": {
+       "light": "#b85a00",
+       "dark": "#ff9a4a"
+      }
      },
      {
       "now": 1,
       "want": 2,
-      "unit": "strength"
+      "unit": "strength",
+      "color": {
+       "light": "#8f6a00",
+       "dark": "#f5c451"
+      }
      }
     ],
     "days": [
      {
       "label": "F",
       "text": "8",
-      "color": "#2f8f5b"
+      "color": {
+       "light": "#2f8f5b",
+       "dark": "#4cc38a"
+      }
      },
      {
       "label": "S"
@@ -79,17 +86,26 @@
      {
       "label": "S",
       "text": "14",
-      "color": "#3f4fb0"
+      "color": {
+       "light": "#3f4fb0",
+       "dark": "#8b97ff"
+      }
      },
      {
       "label": "M",
-      "color": "#b87a00",
+      "color": {
+       "light": "#b87a00",
+       "dark": "#c08a1e"
+      },
       "strength": true
      },
      {
       "label": "T",
       "text": "6",
-      "color": "#0b7fa8",
+      "color": {
+       "light": "#0b7fa8",
+       "dark": "#2f9cc4"
+      },
       "ski": true
      },
      {
@@ -98,17 +114,22 @@
      {
       "label": "T",
       "text": "12",
-      "color": "#c27a00"
+      "color": {
+       "light": "#c27a00",
+       "dark": "#e7a33e"
+      }
      }
-    ]
+    ],
+    "ski": "ski 6.0 km"
    },
    "blocks": [
     {
      "type": "stat",
-     "label": "Last 7 days · ski 6.0 km",
+     "label": "Last 7 days",
      "value": 34.2,
      "unit": "km",
-     "text": "34.2"
+     "text": "34.2",
+     "sub": "ski 6.0 km"
     },
     {
      "type": "compare",

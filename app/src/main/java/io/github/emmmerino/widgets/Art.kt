@@ -11,18 +11,18 @@ import java.time.LocalDate
 sealed interface Art {
     /**
      * Run Log: the last seven days on a running track's infield, and a lane for each of the week's goals.
-     * [text] and [unit]: the distance, [label] what it covers, [next] what's planned.
+     * [text] and [unit]: the distance, [label] the days it covers, [ski] the skiing, [next] what's planned.
      */
     data class Week(
-        val text: String, val unit: String, val label: String?, val next: String?,
-        val field: Tint, val lane: Tint, val goals: List<Goal>, val days: List<Day>,
+        val text: String, val unit: String, val label: String?, val ski: String?, val next: String?,
+        val goals: List<Goal>, val days: List<Day>,
     ) : Art
 
     /** [color]: the workout type's, null on a day without training. [ski], [strength]: marks on the tile. */
-    data class Day(val label: String, val text: String?, val color: Long?, val ski: Boolean, val strength: Boolean)
+    data class Day(val label: String, val text: String?, val color: Tint?, val ski: Boolean, val strength: Boolean)
 
     /** [now] of [want]; the inside lane first. */
-    data class Goal(val now: Int, val want: Int, val unit: String) {
+    data class Goal(val now: Int, val want: Int, val unit: String, val color: Tint) {
         val share get() = if (want > 0) (now.toFloat() / want).coerceIn(0f, 1f) else 1f
         val done get() = now >= want
     }
@@ -59,12 +59,11 @@ sealed interface Art {
                 text = o.optStringOrNull("text") ?: return null,
                 unit = o.optStringOrNull("unit").orEmpty(),
                 label = o.optStringOrNull("label"),
+                ski = o.optStringOrNull("ski"),
                 next = o.optStringOrNull("next"),
-                field = tint(o.optJSONObject("field")) ?: return null,
-                lane = tint(o.optJSONObject("lane")) ?: return null,
-                goals = o.optJSONArray("goals").objects().take(3).map { Goal(it.optInt("now"), it.optInt("want"), it.optString("unit")) },
+                goals = o.optJSONArray("goals").objects().take(3).map { Goal(it.optInt("now"), it.optInt("want"), it.optString("unit"), tint(it.optJSONObject("color")) ?: return null) },
                 days = o.optJSONArray("days").objects().take(7).map { d ->
-                    Day(d.optString("label"), d.optStringOrNull("text"), d.optStringOrNull("color")?.let { Palette.parseColor(it) }, d.optBoolean("ski"), d.optBoolean("strength"))
+                    Day(d.optString("label"), d.optStringOrNull("text"), tint(d.optJSONObject("color")), d.optBoolean("ski"), d.optBoolean("strength"))
                 },
             )
         }
