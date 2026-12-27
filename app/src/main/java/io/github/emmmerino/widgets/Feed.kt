@@ -31,6 +31,10 @@ data class Feed(
         else local.format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH))
     }
 
+    /** Run Log's picture is about today. When the phone has only an older day's, it says which day that was. */
+    fun dated(art: Art): Art =
+        if (art is Art.Goals && asOf != null && asOf != LocalDate.now()) art.copy(sub = "from ${asOf.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))}") else art
+
     companion object {
         fun parse(json: String): Feed {
             val o = JSONObject(json)
@@ -122,11 +126,11 @@ sealed interface Block {
     }
 }
 
-/** run-log's colours (web/index.html :root). widgets.json can send its own in "theme". */
+/** run-log's colours (web/ui/style.css :root). widgets.json can send its own in "theme". */
 data class Palette(
     val bg: Long, val surface: Long, val sunk: Long, val ink: Long, val muted: Long, val line: Long,
     val accent: Long, val good: Long, val warn: Long, val bad: Long,
-    /** A paler accent (run-log's track), and the other end of the page's gradient. */
+    /** A paler accent, and the other end of the page's gradient. */
     val accentSoft: Long = sunk, val bg2: Long = bg,
 ) {
     fun tone(t: Tone, fallback: Long = ink) = when (t) {
@@ -134,8 +138,8 @@ data class Palette(
     }
 
     companion object {
-        val LIGHT = Palette(0xFFEEF1F4, 0xFFFFFFFF, 0xFFE4E8ED, 0xFF15202B, 0xFF5D6976, 0xFFD6DCE3, 0xFFC8410B, 0xFF1F7A4D, 0xFFA86300, 0xFFB3261E, accentSoft = 0xFFFBE5DA)
-        val DARK = Palette(0xFF0F151B, 0xFF17202A, 0xFF1E2833, 0xFFE6EBF0, 0xFF94A1AE, 0xFF2A3644, 0xFFFF7A3D, 0xFF4CC38A, 0xFFE7A33E, 0xFFFF6B5E, accentSoft = 0xFF3A2116)
+        val LIGHT = Palette(0xFFFFFFFF, 0xFFF4F3F1, 0xFFEAE8E5, 0xFF1A1614, 0xFF6B635E, 0xFFE3DFDB, 0xFFCF3B25, 0xFF0D7A55, 0xFF9A5B00, 0xFFB3261E, accentSoft = 0xFFFBE9E5)
+        val DARK = Palette(0xFF141113, 0xFF211C1F, 0xFF2D272A, 0xFFF5EFEC, 0xFFA89E9A, 0xFF3A3235, 0xFFFF6A4D, 0xFF3FC08D, 0xFFEEB04F, 0xFFFF7B6E, accentSoft = 0xFF3A1E19)
 
         fun from(o: JSONObject?, d: Palette): Palette {
             if (o == null) return d

@@ -120,7 +120,7 @@ private fun Content(feed: Feed?, chosen: String?) {
     val ready = Store.isSetUp(context)
     if (spec?.art != null) {
         Box(GlanceModifier.fillMaxSize().cornerRadius(24.dp).clickable(tap)) {
-            ArtImage(spec, spec.art, feed, if (ready) feed.updatedLabel() else if (Store.wasSetUp(context)) widgetBrand.widgetConnect else widgetBrand.example, example = !ready)
+            ArtImage(spec, if (ready) feed.dated(spec.art) else spec.art, feed, tag = if (ready) null else if (Store.wasSetUp(context)) widgetBrand.widgetConnect else widgetBrand.example)
         }
         return
     }
@@ -140,7 +140,7 @@ private fun Content(feed: Feed?, chosen: String?) {
 
 /** The widget as one picture (ArtPainter), in light and in dark; the launcher shows the right one. */
 @Composable
-private fun ArtImage(spec: WidgetSpec, art: Art, feed: Feed, note: String?, example: Boolean) {
+private fun ArtImage(spec: WidgetSpec, art: Art, feed: Feed, tag: String?) {
     val context = LocalContext.current
     val size = LocalSize.current
     val w = size.width.value
@@ -151,20 +151,20 @@ private fun ArtImage(spec: WidgetSpec, art: Art, feed: Feed, note: String?, exam
     val most = 0.3f * screen.widthPixels * screen.heightPixels
     val scale = minOf(screen.density, kotlin.math.sqrt(most / (w * h).coerceAtLeast(1f)))
     val fonts = ArtFonts(
-        font(context, R.font.barlow_condensed_semibold), font(context, R.font.figtree), font(context, R.font.quicksand_bold),
+        font(context, R.font.archivo), font(context, R.font.figtree), font(context, R.font.quicksand_bold),
         font(context, R.font.bricolage_extrabold),
     )
     val views = RemoteViews(context.packageName, R.layout.widget_art)
     val said = if (art is Art.Menu) art.spoken(LocalDate.now()) else spec.spoken()
     var places = emptyList<Place>()
     for ((id, night) in listOf(R.id.art_day to false, R.id.art_night to true)) {
-        val painter = ArtPainter(fonts, if (night) feed.dark else feed.light, night, w, h, note, example)
+        val painter = ArtPainter(fonts, if (night) feed.dark else feed.light, night, w, h, tag)
         views.setImageViewBitmap(id, painter.draw(art, scale))
         places = painter.places
         views.setContentDescription(id, said)
     }
     AndroidRemoteViews(views, GlanceModifier.fillMaxSize())
-    if (!example) DayTaps(places)
+    if (tag == null) DayTaps(places)
 }
 
 /** See-through buttons over the picture: a tap on a day opens the site where that day's dinner is chosen. */

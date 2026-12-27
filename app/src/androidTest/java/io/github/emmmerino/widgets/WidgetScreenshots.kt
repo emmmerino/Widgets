@@ -83,7 +83,7 @@ class WidgetScreenshots {
         assertTrue("The app has dropped the test's key (did it reach the site?)", Store.isSetUp(frame.context))
         val menu = Store.feed(frame.context).value!!.widgets.first().art as Art.Menu
         val face = Typeface.DEFAULT
-        val painter = ArtPainter(ArtFonts(face, face, face, face), Brand.light, false, size.width.value, size.height.value, null)
+        val painter = ArtPainter(ArtFonts(face, face, face, face), Brand.light, false, size.width.value, size.height.value)
         painter.draw(menu, 1f)
         val buttons = ArrayList<Rect>()
         fun look(v: View, x: Int, y: Int) {

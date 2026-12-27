@@ -29,7 +29,7 @@ object Brand {
         // Address and key can be typed in by hand (run-log can live at any address).
         manualSetup = true,
         siteName = "run-log",
-        connectHelp = "Easiest: open Run Log, go to Goals and tap Connect under Home screen widgets. Or fill in the address and key here.",
+        connectHelp = "Easiest: open Run Log, tap the gear and then Connect the home screen widgets. Or fill in the address and key here.",
         linkMissing = "The link was missing the address or the key.",
         connected = { url -> "Connected to $url" },
         saveAndFetch = "Save and fetch",
@@ -38,7 +38,7 @@ object Brand {
         notFetched = "Not fetched yet",
         widgets = "Widgets",
         noWidgets = "None yet: they show up here once run-log answers.",
-        addHelp = "Add one: long-press the home screen, Widgets, Run Log. Long-press a placed widget and choose Settings to pick which one it shows. It refreshes every 30 minutes, and within a minute of a sync you start with Fetch; a tap opens Run Log.",
+        addHelp = "Add one: long-press the home screen, Widgets, Run Log. Long-press a placed widget and choose Settings to pick which one it shows. It refreshes every 30 minutes, and a minute or two after a sync you start or something you save in the app; a tap opens Run Log.",
         addToHome = "Add to home screen",
         chooseTitle = "Show in this widget",
         chooseFetching = "Fetching from run-log…",

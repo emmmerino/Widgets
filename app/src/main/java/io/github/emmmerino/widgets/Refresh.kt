@@ -57,7 +57,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }
         }
 
-        /** The site just started a Garmin sync (its Fetch buttons): watch for the new widgets.json. */
+        /** The site just started a Garmin sync (its Sync button) or saved something: watch for the new widgets.json. */
         fun watchSync(c: Context) {
             val req = OneTimeWorkRequestBuilder<SyncWatchWorker>().setConstraints(online).build()
             WorkManager.getInstance(c).enqueueUniqueWork(WATCH, ExistingWorkPolicy.REPLACE, req)
@@ -85,7 +85,7 @@ class NewDayWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 }
 
 /**
- * Runs once after a Fetch press in the site (SyncWatchActivity): the sync takes about 1-3 minutes, so this
+ * Runs once after a sync or a save in the site (SyncWatchActivity): the new file takes about 1-3 minutes, so this
  * waits a bit, then fetches widgets.json every 15 seconds until its "updated" moves on, redraws the
  * widgets and stops. It gives up after 8 minutes (a slow or failed sync), and the 30-minute refresh
  * carries on as before. A few small requests, only right after you asked for new data.
