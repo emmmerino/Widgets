@@ -85,7 +85,12 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         }
         val room = w - x - 14f
         val (lines, size) = fit(a.title, if (small) 15f else 17f, room, 22f, 1)
-        text(lines[0], x, h / 2 - 3f, size, ON_FIELD, fonts.archivo, 720, 106)
+        if (size < 11.5f) { // a long session on a small widget: only that, on two lines
+            val (two, large) = fit(a.title, 15f, room, 40f, 2)
+            two.forEachIndexed { i, l -> text(l, x, h / 2 + large * (.35f + 1.12f * (i - (two.size - 1) / 2f)), large, ON_FIELD, fonts.archivo, 720, 104, max = room) }
+            return
+        }
+        text(lines[0], x, h / 2 - 3f, size, ON_FIELD, fonts.archivo, 720, 104, max = room)
         val load = a.goals.firstOrNull()?.let { said(it) }
         val under = if (small) load ?: a.sub.orEmpty() else a.goals.joinToString("  ·  ") { said(it) }
         text(under, x, h / 2 + 15f, 12f, SOFT, fonts.archivo, 540, max = room)
@@ -214,6 +219,7 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         textSize = size
         this.color = color.toInt()
         isSubpixelText = true
+        isLinearText = true // even letter spacing when the canvas is scaled
     }
 
     /** [max]: the text gets smaller to fit, down to three quarters, then it is cut with "…". */
@@ -224,7 +230,7 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         val full = pt.measureText(s)
         if (full > max) {
             pt.textSize = size * (max / full).coerceAtLeast(.75f)
-            while (shown.length > 1 && pt.measureText(shown) > max + .5f) shown = shown.dropLast(if (shown.endsWith("…")) 2 else 1).trimEnd() + "…"
+            while (shown.length > 1 && pt.measureText(shown) > max * 1.04f) shown = shown.dropLast(if (shown.endsWith("…")) 2 else 1).trimEnd() + "…"
         }
         val tw = pt.measureText(shown)
         c.drawText(shown, when (align) { Align.LEFT -> x; Align.CENTER -> x - tw / 2; Align.RIGHT -> x - tw }, y, pt)
