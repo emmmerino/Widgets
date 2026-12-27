@@ -118,8 +118,9 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
     private fun infield(a: Art.Goals, inside: Lap) {
         val r = inside.r
         val room = r.width() - inside.radius * .5f - 4f
-        val subSize = (r.height() * .17f).coerceIn(10.5f, 15f)
         val sub = a.sub?.takeIf { r.height() >= 44f }
+        val large = (r.height() * .17f).coerceIn(10.5f, 15f)
+        val subSize = if (sub == null) 0f else min(large, large * room / paint(large, 0, fonts.archivo, 520).measureText(sub)).coerceAtLeast(9f)
         val subH = if (sub == null) 0f else subSize * 1.35f
         val (lines, size) = fit(a.title, (r.height() * .3f).coerceIn(12f, 30f), room, r.height() * .86f - subH, if (r.width() < 100f) 3 else 2)
         val lead = size * 1.08f
@@ -230,7 +231,7 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         val full = pt.measureText(s)
         if (full > max) {
             pt.textSize = size * (max / full).coerceAtLeast(.75f)
-            while (shown.length > 1 && pt.measureText(shown) > max * 1.04f) shown = shown.dropLast(if (shown.endsWith("…")) 2 else 1).trimEnd() + "…"
+            while (shown.length > 1 && pt.measureText(shown) > max + .5f) shown = shown.dropLast(if (shown.endsWith("…")) 2 else 1).trimEnd() + "…"
         }
         val tw = pt.measureText(shown)
         c.drawText(shown, when (align) { Align.LEFT -> x; Align.CENTER -> x - tw / 2; Align.RIGHT -> x - tw }, y, pt)
