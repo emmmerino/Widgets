@@ -34,12 +34,14 @@
  },
  "widgets": [
   {
-   "id": "today",
-   "title": "Today",
+   "id": "rolling7",
+   "title": "Last 7 days",
    "art": {
-    "kind": "goals",
-    "title": "3 × 8 min threshold",
-    "sub": "4:13/km",
+    "kind": "week",
+    "text": "34.2",
+    "unit": "km",
+    "label": "last 7 days · ski 6.0 km",
+    "next": "Tomorrow: 9 km aerobic base",
     "field": {
      "light": "#cf3b25",
      "dark": "#a12f1c"
@@ -50,7 +52,7 @@
     },
     "goals": [
      {
-      "now": 110,
+      "now": 263,
       "want": 305,
       "unit": "TSS"
      },
@@ -64,23 +66,60 @@
       "want": 2,
       "unit": "strength"
      }
+    ],
+    "days": [
+     {
+      "label": "F",
+      "text": "8",
+      "color": "#2f8f5b"
+     },
+     {
+      "label": "S"
+     },
+     {
+      "label": "S",
+      "text": "14",
+      "color": "#3f4fb0"
+     },
+     {
+      "label": "M",
+      "color": "#b87a00",
+      "strength": true
+     },
+     {
+      "label": "T",
+      "text": "6",
+      "color": "#0b7fa8",
+      "ski": true
+     },
+     {
+      "label": "W"
+     },
+     {
+      "label": "T",
+      "text": "12",
+      "color": "#c27a00"
+     }
     ]
    },
    "blocks": [
     {
-     "type": "text",
-     "text": "3 × 8 min threshold, 4:13/km"
+     "type": "stat",
+     "label": "Last 7 days · ski 6.0 km",
+     "value": 34.2,
+     "unit": "km",
+     "text": "34.2"
     },
     {
      "type": "compare",
-     "label": "This week",
-     "value": 110,
+     "label": "Training load",
+     "value": 263,
      "unit": "TSS",
-     "text": "110",
+     "text": "263",
      "reference": 305,
      "referenceText": "305",
-     "referenceLabel": "planned",
-     "ratio": 0.36
+     "referenceLabel": "week's goal",
+     "ratio": 0.86
     },
     {
      "type": "stat",
@@ -93,6 +132,10 @@
      "label": "of 2 strength",
      "value": 1,
      "text": "1"
+    },
+    {
+     "type": "text",
+     "text": "Tomorrow: 9 km aerobic base"
     }
    ]
   }

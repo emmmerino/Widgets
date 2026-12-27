@@ -33,7 +33,7 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         c = Canvas(bmp)
         c.scale(scale, scale)
         when (art) {
-            is Art.Goals -> goals(art)
+            is Art.Week -> week(art)
             is Art.Menu -> places = MenuPainter(c, fonts, p, night, w, h).draw(art, LocalDate.now())
         }
         if (tag != null) {
@@ -44,64 +44,147 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         return bmp
     }
 
-    // ---------- Run Log: today on the infield, the week's goals as lanes ----------
+    // ---------- Run Log: the last seven days on the infield, the week's goals as lanes round them ----------
 
-    private fun goals(a: Art.Goals) {
+    private fun week(a: Art.Week) {
         round(RectF(0f, 0f, w, h), CORNER, a.field.of(night))
-        val m = 9f
-        when {
-            h < 100f -> goalsRow(a)
-            // Tall: the goals in a row under the track, as in the app.
-            h >= 200f && w >= 260f -> {
-                val under = 40f
-                val th = min(h - m - under, (w - 2 * m) * .72f)
-                val top = (h - th - under + m) / 2
-                infield(a, lanes(a, RectF(m, top, w - m, top + th), if (h >= 300f) 20f else 15f))
-                val widths = a.goals.map { 25f + goalWidth(it, 17f) }
-                val gap = (w - 32f - widths.sum()) / (a.goals.size - 1).coerceAtLeast(1)
-                var x = 16f
-                a.goals.forEachIndexed { i, g -> goal(a, i, g, x, top + th + under / 2 - 1f, 17f); x += widths[i] + gap }
+        if (h < 100f) return weekRow(a)
+        val m = 8f
+        // A tall widget has the goals under the track instead of inside it.
+        val under = if (h >= 300f) 44f else 0f
+        val th = if (under > 0f) min(h - 2 * m - under, (w - 2 * m) * .8f) else h - 2 * m
+        val top = (h - th - under) / 2
+        val inside = lanes(a, RectF(m, top, w - m, top + th), (th * .042f).coerceIn(5f, 9f))
+        if (under > 0f) {
+            val widths = a.goals.map { 25f + goalWidth(it, 17f) }
+            val gap = (w - 36f - widths.sum()) / (a.goals.size - 1).coerceAtLeast(1)
+            var x = 18f
+            a.goals.forEachIndexed { i, g -> goal(a, i, g, x, top + th + under / 2 + 4f, 17f); x += widths[i] + gap }
+        }
+        val pad = 5f + inside.radius * .22f
+        val b = RectF(inside.r.left + pad, inside.r.top + pad * .65f, inside.r.right - pad, inside.r.bottom - pad * .5f)
+        if (b.width() < 140f) weekSquare(a, b) else weekWide(a, b, goals = under == 0f && b.width() >= 210f)
+    }
+
+    /** The kilometres and what's next, the goals beside them, and a tile per day. */
+    private fun weekWide(a: Art.Week, b: RectF, goals: Boolean) {
+        val tile = min((b.width() - 6 * 5f) / 7, b.height() * .31f)
+        val labels = 13f
+        val free = b.height() - tile - labels
+        // With room to spare, what's next gets the whole width under the goals.
+        val below = if (goals && free >= 86f && a.next != null) 22f else 0f
+        val head = free - below
+        val step = min(23f, (head - 4f) / a.goals.size.coerceAtLeast(1))
+        val said = min(14f, step * .82f)
+        val beside = if (goals) a.goals.maxOfOrNull { 25f + goalWidth(it, said) } ?: 0f else 0f
+        val room = b.width() - if (goals) beside + 12f else 0f
+        val lines = listOfNotNull(a.label, if (goals) null else a.goals.firstOrNull()?.takeIf { h < 300f }?.let { said(it) }, a.next.takeIf { below == 0f }).take(if (head >= 54f) 3 else 1)
+        val small = (head * .17f).coerceIn(11f, 14f)
+        val lead = small * 1.4f
+        val size = min(head - lines.size * lead - 6f, 46f).coerceAtLeast(20f)
+        val block = size * .74f + lines.size * lead
+        var y = b.top + (head - 8f - block).coerceAtLeast(0f) / 2 + size * .74f
+        number(a, b.left, y, size, room)
+        lines.forEachIndexed { i, l -> text(l, b.left, y + (i + 1) * lead, small, SOFT, fonts.archivo, 540, max = room) }
+        if (below > 0f) text(a.next.orEmpty(), b.left, b.top + free - 14f, small, SOFT, fonts.archivo, 540, max = b.width())
+        if (goals) {
+            y = b.top + (head - 8f) / 2
+            a.goals.forEachIndexed { i, g -> goal(a, i, g, b.right - beside, y + (i - (a.goals.size - 1) / 2f) * step, said, min(18f, step - 3f)) }
+        }
+        days(a, b.left, b.right, b.bottom - labels - tile / 2, tile, labels = true)
+    }
+
+    /** Two cells wide: the kilometres, the training load and the days as dots. */
+    private fun weekSquare(a: Art.Week, b: RectF) {
+        val size = 25f
+        val y = b.centerY() - 8f
+        val nw = numberWidth(a, size)
+        number(a, b.centerX() - min(nw, b.width()) / 2, y, size, b.width())
+        a.goals.firstOrNull()?.let { text(said(it), b.centerX(), y + 16f, 11.5f, SOFT, fonts.archivo, 540, align = Align.CENTER, max = b.width()) }
+        days(a, b.left, b.right, y + 31f, min(12f, (b.width() - 6 * 3f) / 7), labels = false, gap = 3f)
+    }
+
+    /** One row high: no room for the track. */
+    private fun weekRow(a: Art.Week) {
+        val load = a.goals.firstOrNull()?.let { said(it) }.orEmpty()
+        val x = 18f
+        if (w < 240f) {
+            val room = w - 2 * x
+            number(a, x, h / 2 - 5f, 21f, room)
+            text(load, x, h / 2 + 9f, 11.5f, SOFT, fonts.archivo, 540, max = room)
+            days(a, x, x + min(room, 96f), h / 2 + 21f, 10f, labels = false, gap = 4f)
+            return
+        }
+        val left = maxOf(numberWidth(a, 25f), paint(12.5f, 0, fonts.archivo, 540).measureText(load))
+        number(a, x, h / 2 + 1f, 25f, left)
+        text(load, x, h / 2 + 19f, 12.5f, SOFT, fonts.archivo, 540)
+        days(a, x + left + 16f, w - x + 2f, h / 2 - 7f, 32f, labels = true)
+    }
+
+    private fun numberWidth(a: Art.Week, size: Float) =
+        paint(size, 0, fonts.archivo, 740, 106).measureText(a.text) + size * .16f + paint(size * .5f, 0, fonts.archivo, 600).measureText(a.unit)
+
+    private fun number(a: Art.Week, x: Float, y: Float, size: Float, max: Float) {
+        val fits = size * min(1f, max / numberWidth(a, size))
+        text(a.text, x, y, fits, ON_FIELD, fonts.archivo, 740, 106)
+        text(a.unit, x + paint(fits, 0, fonts.archivo, 740, 106).measureText(a.text) + fits * .16f, y, fits * .5f, SOFT, fonts.archivo, 600)
+    }
+
+    /** A tile per day, white with the workout type's colour when you trained. The last one is today. */
+    private fun days(a: Art.Week, left: Float, right: Float, cy: Float, largest: Float, labels: Boolean, gap: Float = 5f) {
+        val n = a.days.size
+        if (n == 0) return
+        val s = min(largest, (right - left - gap * (n - 1)) / n)
+        val step = if (labels && n > 1) (right - left - s) / (n - 1) else s + gap
+        val from = if (labels) left else (left + right - (s * n + gap * (n - 1))) / 2
+        a.days.forEachIndexed { i, d ->
+            val b = RectF(from + i * step, cy - s / 2, from + i * step + s, cy + s / 2)
+            val rad = s * .27f
+            val today = i == n - 1
+            round(b, rad, if (d.color != null) ON_FIELD else a.lane.of(night))
+            if (d.color != null && s < 16f) round(grow(b, -s * .2f), rad * .7f, d.color)
+            else if (d.color != null) {
+                c.save(); c.clipPath(Path().apply { addRoundRect(b, rad, rad, Path.Direction.CW) })
+                fill.color = d.color.toInt(); c.drawRect(b.left, b.bottom - s * .13f, b.right, b.bottom, fill)
+                c.restore()
+                val mark = d.ski || d.strength
+                if (d.text != null) text(d.text, b.centerX(), cy + s * if (mark) .06f else .13f, s * .46f, d.color, fonts.archivo, 740, align = Align.CENTER, max = s * .84f)
+                val my = if (d.text != null) cy + s * .2f else cy - s * .04f
+                val len = s * if (d.ski && d.strength) .3f else if (d.text != null) .4f else .56f
+                if (d.ski) skis(b.centerX() - if (d.strength) s * .22f else 0f, my, len, d.color)
+                if (d.strength) barbell(b.centerX() + if (d.ski) s * .22f else 0f, my, len, d.color)
             }
-            w >= 300f -> {
-                val right = 25f + (a.goals.maxOfOrNull { goalWidth(it, 17f) } ?: 0f)
-                val tw = min(w - m - 11f - right - 12f, (h - 2 * m) * 1.6f)
-                infield(a, lanes(a, RectF(m, m, m + tw, h - m), 10f))
-                val x = m + tw + (w - m - tw - right) / 2
-                a.goals.forEachIndexed { i, g -> goal(a, i, g, x, h / 2 + (i - (a.goals.size - 1) / 2f) * 31f, 17f) }
-            }
-            else -> infield(a, lanes(a, RectF(m, m, w - m, h - m), if (w < 200f) 8f else 9f))
+            if (today) { line.strokeWidth = if (s < 16f) 1.2f else 1.6f; line.color = ON_FIELD.toInt(); val o = grow(b, if (s < 16f) 1.5f else 2.4f); c.drawRoundRect(o, rad + 2f, rad + 2f, line) }
+            if (labels) text(d.label, b.centerX(), b.bottom + 13f, 10.5f, if (today) ON_FIELD else SOFT, fonts.archivo, if (today) 760 else 540, align = Align.CENTER)
         }
     }
 
-    /** One row high: the track without words, and the words beside it. */
-    private fun goalsRow(a: Art.Goals) {
-        val small = w < 220f
-        var x = 16f
-        if (!small) {
-            val m = 10f
-            val r = RectF(m, m, m + (h - 2 * m) * 1.4f, h - m)
-            lanes(a, r, r.height() * .11f)
-            x = r.right + 14f
+    /** A pair of skis seen from the side, tips turned up to the right. */
+    private fun skis(cx: Float, cy: Float, len: Float, color: Long) {
+        line.color = color.toInt(); line.strokeWidth = len * .1f; line.strokeCap = Paint.Cap.ROUND
+        for (i in 0..1) {
+            val x = cx - len / 2 - len * .05f + i * len * .1f; val y = cy + (i - .5f) * len * .24f
+            c.drawPath(Path().apply { moveTo(x, y); lineTo(x + len * .78f, y); quadTo(x + len * .93f, y, x + len, y - len * .15f) }, line)
         }
-        val room = w - x - 14f
-        val (lines, size) = fit(a.title, if (small) 15f else 17f, room, 22f, 1)
-        if (size < 11.5f) { // a long session on a small widget: only that, on two lines
-            val (two, large) = fit(a.title, 15f, room, 40f, 2)
-            two.forEachIndexed { i, l -> text(l, x, h / 2 + large * (.35f + 1.12f * (i - (two.size - 1) / 2f)), large, ON_FIELD, fonts.archivo, 720, 104, max = room) }
-            return
+        line.strokeCap = Paint.Cap.BUTT
+    }
+
+    /** The app's strength icon. */
+    private fun barbell(cx: Float, cy: Float, len: Float, color: Long) {
+        line.color = color.toInt(); line.strokeWidth = len * .12f; line.strokeCap = Paint.Cap.ROUND
+        c.drawLine(cx - len * .3f, cy, cx + len * .3f, cy, line)
+        for (side in listOf(-1, 1)) {
+            c.drawLine(cx + side * len * .3f, cy - len * .28f, cx + side * len * .3f, cy + len * .28f, line)
+            c.drawLine(cx + side * len * .5f, cy - len * .16f, cx + side * len * .5f, cy + len * .16f, line)
         }
-        text(lines[0], x, h / 2 - 3f, size, ON_FIELD, fonts.archivo, 720, 104, max = room)
-        val load = a.goals.firstOrNull()?.let { said(it) }
-        val under = if (small) load ?: a.sub.orEmpty() else a.goals.joinToString("  ·  ") { said(it) }
-        text(under, x, h / 2 + 15f, 12f, SOFT, fonts.archivo, 540, max = room)
+        line.strokeCap = Paint.Cap.BUTT
     }
 
     /** Draws a lane per goal in [r], filled as far as it has come, and returns what's inside them. */
-    private fun lanes(a: Art.Goals, r: RectF, lane: Float): Lap {
+    private fun lanes(a: Art.Week, r: RectF, lane: Float): Lap {
         val gap = lane * .25f
         val n = a.goals.size
-        // Half round ends on a wide track, softer corners on a square one.
-        val outer = r.height() / 2 * if (r.width() > r.height() * 1.25f) 1f else .76f
+        val outer = min(r.height() * .36f, 84f)
         a.goals.forEachIndexed { i, g ->
             val d = lane / 2 + (n - 1 - i) * (lane + gap)
             val lap = Lap(grow(r, -d), outer - d)
@@ -115,51 +198,17 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         return Lap(grow(r, -d), (outer - d).coerceAtLeast(2f))
     }
 
-    private fun infield(a: Art.Goals, inside: Lap) {
-        val r = inside.r
-        val room = r.width() - inside.radius * .5f - 4f
-        val sub = a.sub?.takeIf { r.height() >= 44f }
-        val large = (r.height() * .17f).coerceIn(10.5f, 15f)
-        val subSize = if (sub == null) 0f else min(large, large * room / paint(large, 0, fonts.archivo, 520).measureText(sub)).coerceAtLeast(9f)
-        val subH = if (sub == null) 0f else subSize * 1.35f
-        val (lines, size) = fit(a.title, (r.height() * .3f).coerceIn(12f, 30f), room, r.height() * .86f - subH, if (r.width() < 100f) 3 else 2)
-        val lead = size * 1.08f
-        var y = r.centerY() - (lead * lines.size + subH) / 2 + size * .84f
-        for (l in lines) { text(l, r.centerX(), y, size, ON_FIELD, fonts.archivo, 720, 104, Align.CENTER, room); y += lead }
-        if (sub != null) text(sub, r.centerX(), y - size * .84f + subSize * 1.15f, subSize, SOFT, fonts.archivo, 520, align = Align.CENTER, max = room)
-    }
-
     private fun said(g: Art.Goal) = "${g.now}/${g.want} ${g.unit}"
 
     private fun goalWidth(g: Art.Goal, size: Float) =
         paint(size, 0, fonts.archivo, 720, 108).measureText("${g.now}") + paint(size * .69f, 0, fonts.archivo, 540).measureText("/${g.want} ${g.unit}")
 
     /** The lane's number on a tile, white once the goal is reached, and how far it has come: "110/305 TSS". */
-    private fun goal(a: Art.Goals, i: Int, g: Art.Goal, x: Float, cy: Float, size: Float) {
-        round(RectF(x, cy - 9f, x + 18f, cy + 9f), 5.5f, if (g.done) ON_FIELD else a.lane.of(night))
-        text("${i + 1}", x + 9f, cy + 4f, 11f, if (g.done) a.field.of(night) else ON_FIELD, fonts.archivo, 700, align = Align.CENTER)
+    private fun goal(a: Art.Week, i: Int, g: Art.Goal, x: Float, cy: Float, size: Float, tile: Float = 18f) {
+        round(RectF(x + 18f - tile, cy - tile / 2, x + 18f, cy + tile / 2), tile * .3f, if (g.done) ON_FIELD else a.lane.of(night))
+        text("${i + 1}", x + 18f - tile / 2, cy + tile * .22f, tile * .61f, if (g.done) a.field.of(night) else ON_FIELD, fonts.archivo, 700, align = Align.CENTER)
         text("${g.now}", x + 25f, cy + size * .35f, size, ON_FIELD, fonts.archivo, 720, 108)
         text("/${g.want} ${g.unit}", x + 25f + paint(size, 0, fonts.archivo, 720, 108).measureText("${g.now}"), cy + size * .35f, size * .69f, SOFT, fonts.archivo, 540)
-    }
-
-    /**
-     * Breaks [s] over at most [most] lines so it can be as large as possible, up to [large], in [room] by [high].
-     * "3 × 8 min" and "12.9 km" stay together.
-     */
-    private fun fit(s: String, large: Float, room: Float, high: Float, most: Int): Pair<List<String>, Float> {
-        val words = TOGETHER.replace(s) { it.value.replace(' ', '\u00A0') }.split(' ').filter { it.isNotEmpty() }
-        val pt = paint(100f, 0, fonts.archivo, 720, 104)
-        var best = listOf(s) to 0f
-        fun look(from: Int, lines: List<String>, count: Int) {
-            if (lines.size == count - 1) {
-                val all = lines + words.subList(from, words.size).joinToString(" ")
-                val size = min(min(large, room / (all.maxOf { pt.measureText(it) } / 100f)), high / (count * 1.08f))
-                // An extra line only when it makes the words clearly larger.
-                if (size > best.second * if (count > best.first.size) 1.04f else 1f) best = all to size
-            } else for (to in from + 1..words.size - (count - lines.size - 1)) look(to, lines + words.subList(from, to).joinToString(" "), count)
-        }
-        for (count in 1..min(most, words.size)) look(0, emptyList(), count)
-        return best.first to best.second.coerceAtLeast(9f)
     }
 
     /** A lap round a rectangle with round corners, run the way tracks are: anticlockwise from the end of the home straight. */
@@ -241,6 +290,5 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         const val CORNER = 24f
         const val ON_FIELD = 0xFFFFFFFF
         const val SOFT = 0xEBFFFFFF
-        val TOGETHER = Regex("""\d+ × [\d.:]+( (min|s|m|km)\b)?|[\d.]+ (km|min)\b""")
     }
 }

@@ -31,9 +31,9 @@ data class Feed(
         else local.format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH))
     }
 
-    /** Run Log's picture is about today. When the phone has only an older day's, it says which day that was. */
+    /** Run Log's days end with today. When the phone has only an older day's, the picture says which day that was. */
     fun dated(art: Art): Art =
-        if (art is Art.Goals && asOf != null && asOf != LocalDate.now()) art.copy(sub = "from ${asOf.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))}") else art
+        if (art is Art.Week && asOf != null && asOf != LocalDate.now()) art.copy(label = "7 days to ${asOf.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH))}", next = null) else art
 
     companion object {
         fun parse(json: String): Feed {

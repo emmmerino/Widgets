@@ -38,6 +38,7 @@ class WidgetScreenshots {
         "3x2" to DpSize(240.dp, 150.dp),
         "4x2" to DpSize(330.dp, 150.dp),
         "4x1" to DpSize(330.dp, 80.dp),
+        "4x2-tall" to DpSize(358.dp, 192.dp),
         "4x3" to DpSize(330.dp, 230.dp),
         "4x5" to DpSize(360.dp, 420.dp),
     )

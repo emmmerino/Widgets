@@ -9,8 +9,17 @@ import java.time.LocalDate
  * included; ArtPainter draws it for the widget's size. An unknown kind falls back to the blocks.
  */
 sealed interface Art {
-    /** Run Log: the top of the app's Today screen. Today's session on a track's infield, and a lane for each of the week's goals. */
-    data class Goals(val title: String, val sub: String?, val field: Tint, val lane: Tint, val goals: List<Goal>) : Art
+    /**
+     * Run Log: the last seven days on a running track's infield, and a lane for each of the week's goals.
+     * [text] and [unit]: the distance, [label] what it covers, [next] what's planned.
+     */
+    data class Week(
+        val text: String, val unit: String, val label: String?, val next: String?,
+        val field: Tint, val lane: Tint, val goals: List<Goal>, val days: List<Day>,
+    ) : Art
+
+    /** [color]: the workout type's, null on a day without training. [ski], [strength]: marks on the tile. */
+    data class Day(val label: String, val text: String?, val color: Long?, val ski: Boolean, val strength: Boolean)
 
     /** [now] of [want]; the inside lane first. */
     data class Goal(val now: Int, val want: Int, val unit: String) {
@@ -40,18 +49,23 @@ sealed interface Art {
         private val WEEKDAYS = listOf("Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön")
 
         fun from(o: JSONObject?): Art? = when (o?.optString("kind")) {
-            "goals" -> goals(o)
+            "week" -> week(o)
             "menu" -> menu(o)
             else -> null
         }
 
-        private fun goals(o: JSONObject): Art? {
-            return Goals(
-                title = o.optStringOrNull("title") ?: return null,
-                sub = o.optStringOrNull("sub"),
+        private fun week(o: JSONObject): Art? {
+            return Week(
+                text = o.optStringOrNull("text") ?: return null,
+                unit = o.optStringOrNull("unit").orEmpty(),
+                label = o.optStringOrNull("label"),
+                next = o.optStringOrNull("next"),
                 field = tint(o.optJSONObject("field")) ?: return null,
                 lane = tint(o.optJSONObject("lane")) ?: return null,
                 goals = o.optJSONArray("goals").objects().take(3).map { Goal(it.optInt("now"), it.optInt("want"), it.optString("unit")) },
+                days = o.optJSONArray("days").objects().take(7).map { d ->
+                    Day(d.optString("label"), d.optStringOrNull("text"), d.optStringOrNull("color")?.let { Palette.parseColor(it) }, d.optBoolean("ski"), d.optBoolean("strength"))
+                },
             )
         }
 
