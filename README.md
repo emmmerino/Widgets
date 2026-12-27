@@ -17,10 +17,9 @@ På håret was an app here too (flavor `paharet`, package `app.paharet`) until D
 copies keep working as long as paharet.app serves its `assetlinks.json`, but get no more updates.
 
 Run Log's widget fetches `widgets.json` from the site's `/api/widgets` every 30 minutes, and right after a sync you
-start in the site (run-log's Fetch buttons open `runlogwidgets://refresh`: the app then checks every 15 seconds
+start or something you save in the site (run-log opens `runlogwidgets://refresh`: the app then checks every 15 seconds
 for a few minutes until the new data is there), and is drawn from it, in the site's colours (light or dark with
-the phone), as a running track where one lap is a usual week. **A new widget or a changed layout is a change
-in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`). A tap on the widget opens the app.
+the phone), as a running track: the last seven days on the infield, a tile per day, and a lane for each of the week's goals. **What it says, and a new widget made of plain blocks, is a change in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`). A tap on the widget opens the app.
 
 The widget code is shared (`app/src/main/`). An app has a widget when its `Brand.widget` is filled in and it has
 `res/xml/run_log_widget.xml`; one without sets `Brand.widget = null` and takes the widget out in its own manifest.
@@ -28,7 +27,7 @@ The widget code is shared (`app/src/main/`). An app has a widget when its `Brand
 ```
 app/src/main/java/.../Feed.kt          reads widgets.json (stat, compare, bars and text blocks; unknown ones are skipped)
 app/src/main/java/.../RunLogWidget.kt  the widget (Jetpack Glance): the picture if the widget has "art", else its blocks
-app/src/main/java/.../Art.kt           reads "art": track (Run Log), menu (Köksplanen)
+app/src/main/java/.../Art.kt           reads "art": week (Run Log), menu (Köksplanen)
 app/src/main/java/.../ArtPainter.kt    draws it for the widget's size, once for light and once for dark
 app/src/main/java/.../MenuPainter.kt   Köksplanen's week; PlatePainter.kt draws the plates
 app/src/main/java/.../Site.kt          the site in full screen, and the icon's long-press shortcut to MainActivity
@@ -45,7 +44,7 @@ app/src/<flavor>/                      Brand.kt (texts, colours), names, icon, e
 signing/release.p12                    the signing key (both apps), locked with the KEYSTORE_PASSWORD secret
 ```
 
-Connecting the widget: run-log's **Connect** (Goals) opens `runlogwidgets://setup?url=...&key=...`.
+Connecting the widget: run-log's **Connect** (the gear) opens `runlogwidgets://setup?url=...&key=...`.
 
 ## Köksplanen's widget
 
@@ -70,7 +69,7 @@ app store (emanuel.dad) links there.
 1. On the phone, open the newest release under **Releases** in this repo (or the app store) and download
    `run-log.apk` or `koksplanen.apk`.
 2. Open it. Android asks to allow installs from your browser ("unknown sources"): allow, install.
-3. Open the app. Run Log: go to **Goals** and tap **Connect** under Home screen widgets (or long-press the
+3. Open the app. Run Log: tap the gear and then **Connect the home screen widgets** (or long-press the
    app icon > Widgets and updates, and type in the address and key).
    Köksplanen: open the web app, go to **Rätter** and tap **Koppla widgeten**.
 4. Run Log's widget: long-press the home screen > **Widgets** > **Run Log**, or tap **Add to home screen** in the app.
@@ -95,7 +94,7 @@ Don't lose the password: without it a new version means uninstalling the app and
 
 ## Fonts
 
-Barlow Condensed, Figtree, Quicksand and Bricolage Grotesque (the same as on the sites), all under the SIL Open Font License.
+Archivo, Barlow Condensed, Figtree, Quicksand and Bricolage Grotesque (the same as on the sites), all under the SIL Open Font License.
 
 ## Building yourself
 

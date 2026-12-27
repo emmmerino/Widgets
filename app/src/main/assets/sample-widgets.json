@@ -1,141 +1,162 @@
 {
  "version": 1,
- "updated": "2026-12-21T15:02Z",
- "asOf": "2026-12-21",
+ "updated": "2026-12-31T08:10:00Z",
+ "asOf": "2026-12-31",
  "theme": {
   "light": {
-   "bg": "#eef1f4",
-   "surface": "#ffffff",
-   "sunk": "#e4e8ed",
-   "ink": "#15202b",
-   "muted": "#5d6976",
-   "line": "#d6dce3",
-   "accent": "#c8410b",
-   "accentSoft": "#fbe5da",
+   "bg": "#ffffff",
+   "surface": "#f4f3f1",
+   "sunk": "#eae8e5",
+   "ink": "#1a1614",
+   "muted": "#6b635e",
+   "line": "#e3dfdb",
+   "accent": "#cf3b25",
+   "accentSoft": "#fbe9e5",
    "onAccent": "#ffffff",
-   "good": "#1f7a4d",
-   "warn": "#a86300",
+   "good": "#0d7a55",
+   "warn": "#9a5b00",
    "bad": "#b3261e"
   },
   "dark": {
-   "bg": "#0f151b",
-   "surface": "#17202a",
-   "sunk": "#1e2833",
-   "ink": "#e6ebf0",
-   "muted": "#94a1ae",
-   "line": "#2a3644",
-   "accent": "#ff7a3d",
-   "accentSoft": "#3a2116",
+   "bg": "#141113",
+   "surface": "#211c1f",
+   "sunk": "#2d272a",
+   "ink": "#f5efec",
+   "muted": "#a89e9a",
+   "line": "#3a3235",
+   "accent": "#ff6a4d",
+   "accentSoft": "#3a1e19",
    "onAccent": "#1a0d06",
-   "good": "#4cc38a",
-   "warn": "#e7a33e",
-   "bad": "#ff6b5e"
+   "good": "#3fc08d",
+   "warn": "#eeb04f",
+   "bad": "#ff7b6e"
   }
  },
  "widgets": [
   {
    "id": "rolling7",
-   "title": "Rolling 7 days",
+   "title": "Last 7 days",
    "art": {
-    "kind": "track",
-    "label": "Last 7 days",
-    "text": "32.4",
+    "kind": "week",
+    "text": "34.2",
     "unit": "km",
-    "load": "Load 262 TSS · Ski 10.2 km",
-    "ski": "Ski 10.2 km",
-    "ratio": 0.96,
-    "ratioText": "96%",
-    "ratioLabel": "of usual week",
-    "over": false,
+    "label": "Last 7 days",
+    "next": "Tomorrow: 9 km aerobic base",
+    "goals": [
+     {
+      "now": 263,
+      "want": 305,
+      "unit": "TSS",
+      "color": {
+       "light": "#cf3b25",
+       "dark": "#ff6a4d"
+      }
+     },
+     {
+      "now": 1,
+      "want": 2,
+      "unit": "hard",
+      "color": {
+       "light": "#b85a00",
+       "dark": "#ff9a4a"
+      }
+     },
+     {
+      "now": 1,
+      "want": 2,
+      "unit": "strength",
+      "color": {
+       "light": "#8f6a00",
+       "dark": "#f5c451"
+      }
+     }
+    ],
     "days": [
      {
-      "label": "T",
-      "text": "9",
+      "label": "F",
+      "text": "8",
       "color": {
        "light": "#2f8f5b",
        "dark": "#4cc38a"
       }
      },
      {
-      "label": "W"
-     },
-     {
-      "label": "T",
-      "text": "7",
-      "color": {
-       "light": "#c2381e",
-       "dark": "#ff6b5e"
-      }
-     },
-     {
-      "label": "F"
+      "label": "S"
      },
      {
       "label": "S",
-      "text": "10",
-      "color": {
-       "light": "#0b7fa8",
-       "dark": "#56c4e8"
-      },
-      "ski": true
-     },
-     {
-      "label": "S",
-      "text": "16",
+      "text": "14",
       "color": {
        "light": "#3f4fb0",
        "dark": "#8b97ff"
       }
      },
      {
-      "label": "M"
+      "label": "M",
+      "color": {
+       "light": "#b87a00",
+       "dark": "#c08a1e"
+      },
+      "strength": true
+     },
+     {
+      "label": "T",
+      "text": "6",
+      "color": {
+       "light": "#0b7fa8",
+       "dark": "#2f9cc4"
+      },
+      "ski": true
+     },
+     {
+      "label": "W"
+     },
+     {
+      "label": "T",
+      "text": "12",
+      "color": {
+       "light": "#c27a00",
+       "dark": "#e7a33e"
+      }
      }
-    ]
+    ],
+    "ski": "ski 6.0 km"
    },
    "blocks": [
     {
      "type": "stat",
-     "label": "Distance",
-     "value": 32.4,
+     "label": "Last 7 days",
+     "value": 34.2,
      "unit": "km",
-     "text": "32.4",
-     "sub": "Ski 10.2 km"
+     "text": "34.2",
+     "sub": "ski 6.0 km"
     },
     {
      "type": "compare",
      "label": "Training load",
-     "value": 262,
+     "value": 263,
      "unit": "TSS",
-     "text": "262",
-     "reference": 273,
-     "referenceText": "273",
-     "referenceLabel": "usual week",
-     "ratio": 0.96
+     "text": "263",
+     "reference": 305,
+     "referenceText": "305",
+     "referenceLabel": "week's goal",
+     "ratio": 0.86
     },
     {
-     "type": "bars",
-     "label": "Load per day",
-     "unit": "TSS",
-     "values": [
-      48,
-      0,
-      61,
-      0,
-      65,
-      88,
-      0
-     ],
-     "labels": [
-      "T",
-      "W",
-      "T",
-      "F",
-      "S",
-      "S",
-      "M"
-     ],
-     "highlight": 6,
-     "tone": "accent"
+     "type": "stat",
+     "label": "of 2 hard",
+     "value": 1,
+     "text": "1"
+    },
+    {
+     "type": "stat",
+     "label": "of 2 strength",
+     "value": 1,
+     "text": "1"
+    },
+    {
+     "type": "text",
+     "text": "Tomorrow: 9 km aerobic base"
     }
    ]
   }

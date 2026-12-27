@@ -9,15 +9,23 @@ import java.time.LocalDate
  * included; ArtPainter draws it for the widget's size. An unknown kind falls back to the blocks.
  */
 sealed interface Art {
-    /** Run Log: the widget is a running track, one lap is a usual week, the days stand on the infield. */
-    data class Track(
-        val text: String, val unit: String?, val label: String?,
-        val ratio: Double?, val ratioText: String?, val ratioLabel: String?, val load: String?, val ski: String?,
-        val over: Boolean, val days: List<Day>,
+    /**
+     * Run Log: the last seven days on a running track's infield, and a lane for each of the week's goals.
+     * [text] and [unit]: the distance, [label] the days it covers, [ski] the skiing, [next] what's planned.
+     */
+    data class Week(
+        val text: String, val unit: String, val label: String?, val ski: String?, val next: String?,
+        val goals: List<Goal>, val days: List<Day>,
     ) : Art
 
-    /** [ski]: there was skiing that day; without a run too, text and colour are the skiing's. */
-    data class Day(val label: String, val text: String?, val color: Tint?, val ski: Boolean)
+    /** [color]: the workout type's, null on a day without training. [ski], [strength]: marks on the tile. */
+    data class Day(val label: String, val text: String?, val color: Tint?, val ski: Boolean, val strength: Boolean)
+
+    /** [now] of [want]; the inside lane first. */
+    data class Goal(val now: Int, val want: Int, val unit: String, val color: Tint) {
+        val share get() = if (want > 0) (now.toFloat() / want).coerceIn(0f, 1f) else 1f
+        val done get() = now >= want
+    }
 
     /** A colour that differs between light and dark mode. */
     data class Tint(val light: Long, val dark: Long) { fun of(night: Boolean) = if (night) dark else light }
@@ -41,23 +49,22 @@ sealed interface Art {
         private val WEEKDAYS = listOf("Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön")
 
         fun from(o: JSONObject?): Art? = when (o?.optString("kind")) {
-            "track" -> track(o)
+            "week" -> week(o)
             "menu" -> menu(o)
             else -> null
         }
 
-        private fun track(o: JSONObject): Art? {
-            return Track(
+        private fun week(o: JSONObject): Art? {
+            return Week(
                 text = o.optStringOrNull("text") ?: return null,
-                unit = o.optStringOrNull("unit"),
+                unit = o.optStringOrNull("unit").orEmpty(),
                 label = o.optStringOrNull("label"),
-                ratio = o.optDoubleOrNull("ratio"),
-                ratioText = o.optStringOrNull("ratioText"),
-                ratioLabel = o.optStringOrNull("ratioLabel"),
-                load = o.optStringOrNull("load"),
                 ski = o.optStringOrNull("ski"),
-                over = o.optBoolean("over"),
-                days = o.optJSONArray("days").objects().take(7).map { Day(it.optString("label"), it.optStringOrNull("text"), tint(it.optJSONObject("color")), it.optBoolean("ski")) },
+                next = o.optStringOrNull("next"),
+                goals = o.optJSONArray("goals").objects().take(3).map { Goal(it.optInt("now"), it.optInt("want"), it.optString("unit"), tint(it.optJSONObject("color")) ?: return null) },
+                days = o.optJSONArray("days").objects().take(7).map { d ->
+                    Day(d.optString("label"), d.optStringOrNull("text"), tint(d.optJSONObject("color")), d.optBoolean("ski"), d.optBoolean("strength"))
+                },
             )
         }
 
