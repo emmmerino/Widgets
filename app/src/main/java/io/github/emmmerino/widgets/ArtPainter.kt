@@ -2,9 +2,12 @@ package io.github.emmmerino.widgets
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import java.time.LocalDate
 import kotlin.math.PI
@@ -12,8 +15,9 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-/** The sites' fonts: Archivo (Run Log), Bricolage Grotesque and Figtree (Köksplanen), Quicksand (the example tag). */
-class ArtFonts(val archivo: Typeface, val figtree: Typeface, val quicksand: Typeface, val bricolage: Typeface)
+/** The sites' fonts: Archivo (Run Log), Bricolage Grotesque and Figtree (Köksplanen), Quicksand (the example tag),
+ *  Sora and Inter (Run Log's Night glass look). */
+class ArtFonts(val archivo: Typeface, val figtree: Typeface, val quicksand: Typeface, val bricolage: Typeface, val sora: Typeface? = null, val inter: Typeface? = null)
 
 /**
  * Draws an [Art] for one widget size and one mode (light or dark). All measures are in dp; the canvas
@@ -47,8 +51,12 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
 
     // ---------- Run Log: the last seven days on the infield, the week's goals as lanes round them ----------
 
+    /** Night glass: navy glass, lanes that glow, see-through tiles, Sora numbers. */
+    private var glass = false
+
     private fun week(a: Art.Week) {
-        round(RectF(0f, 0f, w, h), CORNER, p.surface)
+        glass = a.glass && fonts.sora != null && fonts.inter != null
+        if (glass) glassCard() else round(RectF(0f, 0f, w, h), CORNER, p.surface)
         val oneRow = h < 100f
         val b = track(a, RectF(0f, 0f, w, h).let { grow(it, if (oneRow) -5f else -8f) }, if (oneRow) 4f else (h * .038f).coerceIn(5.7f, 10f))
         when {
@@ -65,12 +73,15 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         val deep = n * lane + (n - 1) * gap
         val outer = min(r.height() * .37f, 78f)
         val inside = grow(r, -deep)
-        round(grow(r, gap - deep), (outer - deep + gap).coerceAtLeast(4f), p.bg)
+        round(grow(r, gap - deep), (outer - deep + gap).coerceAtLeast(4f), if (glass) alpha(GLASS_LIGHT, .05f) else p.bg)
+        if (glass) { line.strokeWidth = .7f; line.color = alpha(GLASS_LIGHT, .12f).toInt(); val b = grow(r, gap - deep); val rad = (outer - deep + gap).coerceAtLeast(4f); c.drawRoundRect(b, rad, rad, line) }
         val laps = a.goals.mapIndexed { i, g ->
             val d = lane / 2 + (n - 1 - i) * (lane + gap)
             Lap(grow(r, -d), outer - d).also { lap ->
                 val color = g.color.of(night)
-                lap.stroke(0f, 1f, lane, mix(color, p.surface, .17f))
+                lap.stroke(0f, 1f, lane, if (glass) alpha(color, .16f) else mix(color, p.surface, .17f))
+                // A soft glow under the part that is done.
+                if (glass && g.share > .01f) { lap.stroke(0f, g.share, lane * 1.6f, alpha(color, .16f)); lap.stroke(0f, g.share, lane, alpha(color, .28f)) }
                 // Brighter towards the runner.
                 val steps = (g.share * 90).toInt().coerceAtLeast(6)
                 if (g.share > .01f) for (k in 0 until steps)
@@ -81,8 +92,8 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         a.goals.forEachIndexed { i, g ->
             if (g.share > .01f && !g.done) {
                 val (x, y) = laps[i].at(g.share)
-                circle(x, y, lane * .74f, p.surface)
-                circle(x, y, lane * .5f, g.color.of(night))
+                if (glass) { circle(x, y, lane * 1.25f, alpha(g.color.of(night), .22f)); circle(x, y, lane * .62f, p.ink) }
+                else { circle(x, y, lane * .74f, p.surface); circle(x, y, lane * .5f, g.color.of(night)) }
             }
         }
         return inside
@@ -93,7 +104,7 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         val rows = 8
         val s = deep / rows
         for (i in 0 until rows) for (j in 0..1) {
-            fill.color = (if ((i + j) % 2 == 0) p.ink else p.surface).toInt()
+            fill.color = (if ((i + j) % 2 == 0) (if (glass) alpha(p.ink, .8f) else p.ink) else if (glass) alpha(p.ink, .08f) else p.surface).toInt()
             c.drawRect(x - s + j * s, top + i * s, x + j * s, top + (i + 1) * s, fill)
         }
     }
@@ -186,8 +197,18 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
             val rad = s * .26f
             val today = i == n - 1
             val color = d.color?.of(night)
-            if (color == null) round(b, rad, p.sunk)
-            else {
+            if (glass) glassTile(b, rad, color)
+            if (color == null) { if (!glass) round(b, rad, p.sunk) }
+            else if (glass) {
+                if (s >= 16f) {
+                    val mark = d.ski || d.strength
+                    if (d.text != null) text(d.text, b.centerX(), cy + s * if (mark) .05f else .15f, s * .5f, p.ink, 600, 78, Align.CENTER, s * .84f)
+                    val my = if (d.text != null) cy + s * .22f else cy - s * .04f
+                    val len = s * if (d.ski && d.strength) .32f else if (d.text != null) .46f else .56f
+                    if (d.ski) skis(b.centerX() - if (d.strength) s * .22f else 0f, my, len)
+                    if (d.strength) barbell(b.centerX() + if (d.ski) s * .22f else 0f, my, len)
+                }
+            } else {
                 round(b, rad, color)
                 if (s >= 16f) {
                     c.save(); c.clipRect(b.left, b.top, b.right, b.bottom - s * .1f)
@@ -202,7 +223,10 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
                 }
             }
             val accent = a.goals.firstOrNull()?.color?.of(night) ?: p.accent
-            if (today) { line.strokeWidth = 1.5f; line.color = accent.toInt(); c.drawRoundRect(b, rad, rad, line) }
+            if (today) {
+                if (glass) { line.strokeWidth = 3f; line.color = alpha(accent, .25f).toInt(); c.drawRoundRect(grow(b, 1f), rad + 1f, rad + 1f, line) }
+                line.strokeWidth = if (glass) 1.2f else 1.5f; line.color = accent.toInt(); c.drawRoundRect(b, rad, rad, line)
+            }
             if (labels) text(d.label, b.centerX(), b.bottom + size * 1.25f, size, if (today) accent else p.muted, if (today) 720 else 520, align = Align.CENTER)
         }
     }
@@ -272,6 +296,32 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
         }
     }
 
+    // ---------- Night glass ----------
+
+    /** The card: navy from top to bottom, a blue glow at the top and a violet one low on the right, a thin light edge. */
+    private fun glassCard() {
+        val r = RectF(0f, 0f, w, h)
+        fill.shader = LinearGradient(0f, 0f, 0f, h, p.bg2.toInt(), p.bg.toInt(), Shader.TileMode.CLAMP)
+        c.drawRoundRect(r, CORNER, CORNER, fill)
+        fill.shader = RadialGradient(w * .5f, -h * .1f, maxOf(w, h) * .8f, alpha(0xFF2A3FA8, .55f).toInt(), 0, Shader.TileMode.CLAMP)
+        c.drawRoundRect(r, CORNER, CORNER, fill)
+        fill.shader = RadialGradient(w * .95f, h * 1.05f, maxOf(w, h) * .55f, alpha(GLASS_VIOLET, .28f).toInt(), 0, Shader.TileMode.CLAMP)
+        c.drawRoundRect(r, CORNER, CORNER, fill)
+        fill.shader = null
+        line.strokeWidth = 1f; line.color = alpha(GLASS_LIGHT, .16f).toInt()
+        c.drawRoundRect(grow(r, -.5f), CORNER - .5f, CORNER - .5f, line)
+    }
+
+    /** A see-through tile: the colour faintly, lighter at the top, a fine edge. Empty days are clear glass. */
+    private fun glassTile(b: RectF, rad: Float, color: Long?) {
+        fill.shader = LinearGradient(0f, b.top, 0f, b.bottom,
+            alpha(color ?: GLASS_LIGHT, if (color == null) .09f else .42f).toInt(), alpha(color ?: GLASS_LIGHT, if (color == null) .03f else .18f).toInt(), Shader.TileMode.CLAMP)
+        c.drawRoundRect(b, rad, rad, fill)
+        fill.shader = null
+        line.strokeWidth = .8f; line.color = alpha(color ?: GLASS_LIGHT, if (color == null) .14f else .7f).toInt()
+        c.drawRoundRect(grow(b, -.4f), rad, rad, line)
+    }
+
     // ---------- shared ----------
 
     private fun round(b: RectF, rad: Float, color: Long) { fill.color = color.toInt(); c.drawRoundRect(b, rad, rad, fill) }
@@ -280,10 +330,12 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
 
     private enum class Align { LEFT, CENTER, RIGHT }
 
-    /** Archivo is a variable font: [weight], and [stretch] for narrower or wider letters. */
+    /** Archivo is a variable font: [weight], and [stretch] for narrower or wider letters. In Night glass the big
+     *  numbers are light Sora and the rest Inter. */
     private fun paint(size: Float, color: Long, weight: Int, stretch: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = fonts.archivo
-        fontVariationSettings = "'wght' $weight, 'wdth' $stretch"
+        typeface = if (!glass) fonts.archivo else if (stretch == NARROW) fonts.sora else fonts.inter
+        fontVariationSettings = if (!glass) "'wght' $weight, 'wdth' $stretch" else if (stretch == NARROW) "'wght' 300" else "'wght' ${weight - 90}"
+        if (glass && stretch == NARROW) letterSpacing = -.03f
         textSize = size
         this.color = color.toInt()
         isSubpixelText = true
@@ -309,6 +361,10 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
     private companion object {
         const val CORNER = 24f
         const val NARROW = 68 // the big numbers
+        const val GLASS_LIGHT = 0xFFBED2FF
+        const val GLASS_VIOLET = 0xFF7D6BFF
+
+        fun alpha(c: Long, a: Float): Long = (c and 0xFFFFFF) or ((a * 255).toLong().coerceIn(0, 255) shl 24)
 
         fun mix(a: Long, b: Long, share: Float): Long {
             fun ch(s: Int) = ((((a shr s) and 0xFF) * share + ((b shr s) and 0xFF) * (1 - share)).toLong().coerceIn(0, 255)) shl s
