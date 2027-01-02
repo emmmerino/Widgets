@@ -19,7 +19,7 @@ copies keep working as long as paharet.app serves its `assetlinks.json`, but get
 Run Log's widget fetches `widgets.json` from the site's `/api/widgets` every 30 minutes, and right after a sync you
 start or something you save in the site (run-log opens `runlogwidgets://refresh`: the app then checks every 15 seconds
 for a few minutes until the new data is there), and is drawn from it, in the site's colours (light or dark with
-the phone; with `"look": "glass"` in the art, run-log's Night glass look: navy glass in both modes, Sora and Inter), as a running track: the last seven days on the infield, a tile per day, and a lane for each of the week's goals. **What it says, and a new widget made of plain blocks, is a change in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`). A tap on the widget opens the app.
+the phone; with `"look": "glass"` in the art, run-log's Night glass look: navy glass in both modes, Sora and Inter), as a running track: the last seven days on the infield, a tile per day, and a lane for each of the week's goals. **What it says, and a new widget made of plain blocks, is a change in the site only** (run-log: `sync/widgets.py` and `docs/widgets.md`). A tap on the widget opens the app; when the newest run still has no effort logged, the art carries `"ask": "/?log=<date>"`, the line under the track asks in the first lane's colour, and a tap opens "How was it?" in the app straight away (effort and legs, a tap each).
 
 The widget code is shared (`app/src/main/`). An app has a widget when its `Brand.widget` is filled in and it has
 `res/xml/run_log_widget.xml`; one without sets `Brand.widget = null` and takes the widget out in its own manifest.
