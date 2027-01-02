@@ -18,6 +18,8 @@ sealed interface Art {
         val goals: List<Goal>, val days: List<Day>,
         /** Night glass: run-log's new look, dark navy glass whatever the phone's mode ("look": "glass"). */
         val glass: Boolean = false,
+        /** A run still without its effort: the site's path for "How was it?" (e.g. /?log=2027-01-02), opened by a tap. */
+        val ask: String? = null,
     ) : Art
 
     /** [color]: the workout type's, null on a day without training. [ski], [strength]: marks on the tile. */
@@ -68,6 +70,7 @@ sealed interface Art {
                     Day(d.optString("label"), d.optStringOrNull("text"), tint(d.optJSONObject("color")), d.optBoolean("ski"), d.optBoolean("strength"))
                 },
                 glass = o.optString("look") == "glass",
+                ask = o.optStringOrNull("ask")?.takeIf { it.startsWith("/") && !it.startsWith("//") },
             )
         }
 

@@ -152,7 +152,9 @@ class ArtPainter(private val fonts: ArtFonts, private val p: Palette, private va
             }
         }
         y += capH + air
-        if (next != null) { text(next, l, y + 14f * k, cap, p.ink, 560, max = right - l); y += nextH + air }
+        // Asking for the run's effort: in the first lane's colour, so it reads as something to tap.
+        val nextInk = if (a.ask != null) load?.color?.of(night) ?: p.ink else p.ink
+        if (next != null) { text(next, l, y + 14f * k, cap, nextInk, if (a.ask != null) 620 else 560, max = right - l); y += nextH + air }
         days(a, l, right, y + 9f * k + tile / 2, tile, labels = true, size = 10f * k.coerceAtLeast(.95f))
     }
 

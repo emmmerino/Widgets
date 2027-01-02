@@ -112,10 +112,12 @@ private val CONDENSED = FontFamily("sans-serif-condensed")
 private fun Content(feed: Feed?, chosen: String?) {
     val context = LocalContext.current
     val colors = Colors(feed?.light ?: Brand.light, feed?.dark ?: Brand.dark)
-    val url = if (Store.isSetUp(context)) Store.appUrl(context) else null
+    val spec = feed?.widget(chosen)
+    // A run without its effort: the tap opens "How was it?" in the site instead of its start page.
+    val ask = (spec?.art?.let { feed?.dated(it) } as? Art.Week)?.ask
+    val url = if (!Store.isSetUp(context)) null else if (ask != null) Store.baseUrl(context).trimEnd('/') + ask else Store.appUrl(context)
     val tap: Action = if (url != null) actionStartActivity(siteIntent(context, url))
     else actionStartActivity(Intent(context, MainActivity::class.java))
-    val spec = feed?.widget(chosen)
 
     val ready = Store.isSetUp(context)
     if (spec?.art != null) {
