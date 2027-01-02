@@ -16,6 +16,8 @@ sealed interface Art {
     data class Week(
         val text: String, val unit: String, val label: String?, val ski: String?, val next: String?,
         val goals: List<Goal>, val days: List<Day>,
+        /** Night glass: run-log's new look, dark navy glass whatever the phone's mode ("look": "glass"). */
+        val glass: Boolean = false,
     ) : Art
 
     /** [color]: the workout type's, null on a day without training. [ski], [strength]: marks on the tile. */
@@ -65,6 +67,7 @@ sealed interface Art {
                 days = o.optJSONArray("days").objects().take(7).map { d ->
                     Day(d.optString("label"), d.optStringOrNull("text"), tint(d.optJSONObject("color")), d.optBoolean("ski"), d.optBoolean("strength"))
                 },
+                glass = o.optString("look") == "glass",
             )
         }
 

@@ -4,32 +4,34 @@
  "asOf": "2026-12-31",
  "theme": {
   "light": {
-   "bg": "#ffffff",
-   "surface": "#f4f3f1",
-   "sunk": "#eae8e5",
-   "ink": "#1a1614",
-   "muted": "#6b635e",
-   "line": "#e3dfdb",
-   "accent": "#cf3b25",
-   "accentSoft": "#fbe9e5",
-   "onAccent": "#ffffff",
-   "good": "#0d7a55",
-   "warn": "#9a5b00",
-   "bad": "#b3261e"
+   "bg": "#070b1a",
+   "bg2": "#0b1130",
+   "surface": "#0e1538",
+   "sunk": "#141c44",
+   "ink": "#e8eeff",
+   "muted": "#8fa3d6",
+   "line": "#1e2850",
+   "accent": "#4aa8ff",
+   "accentSoft": "#16204f",
+   "onAccent": "#070b1a",
+   "good": "#5ee0d0",
+   "warn": "#b58cff",
+   "bad": "#ff7bd8"
   },
   "dark": {
-   "bg": "#141113",
-   "surface": "#211c1f",
-   "sunk": "#2d272a",
-   "ink": "#f5efec",
-   "muted": "#a89e9a",
-   "line": "#3a3235",
-   "accent": "#ff6a4d",
-   "accentSoft": "#3a1e19",
-   "onAccent": "#1a0d06",
-   "good": "#3fc08d",
-   "warn": "#eeb04f",
-   "bad": "#ff7b6e"
+   "bg": "#070b1a",
+   "bg2": "#0b1130",
+   "surface": "#0e1538",
+   "sunk": "#141c44",
+   "ink": "#e8eeff",
+   "muted": "#8fa3d6",
+   "line": "#1e2850",
+   "accent": "#4aa8ff",
+   "accentSoft": "#16204f",
+   "onAccent": "#070b1a",
+   "good": "#5ee0d0",
+   "warn": "#b58cff",
+   "bad": "#ff7bd8"
   }
  },
  "widgets": [
@@ -48,8 +50,8 @@
       "want": 305,
       "unit": "TSS",
       "color": {
-       "light": "#cf3b25",
-       "dark": "#ff6a4d"
+       "light": "#4aa8ff",
+       "dark": "#4aa8ff"
       }
      },
      {
@@ -57,8 +59,8 @@
       "want": 2,
       "unit": "hard",
       "color": {
-       "light": "#b85a00",
-       "dark": "#ff9a4a"
+       "light": "#9a8cff",
+       "dark": "#9a8cff"
       }
      },
      {
@@ -66,8 +68,8 @@
       "want": 2,
       "unit": "strength",
       "color": {
-       "light": "#8f6a00",
-       "dark": "#f5c451"
+       "light": "#5ee0d0",
+       "dark": "#5ee0d0"
       }
      }
     ],
@@ -76,8 +78,8 @@
       "label": "F",
       "text": "8",
       "color": {
-       "light": "#2f8f5b",
-       "dark": "#4cc38a"
+       "light": "#5ee0d0",
+       "dark": "#5ee0d0"
       }
      },
      {
@@ -87,15 +89,15 @@
       "label": "S",
       "text": "14",
       "color": {
-       "light": "#3f4fb0",
-       "dark": "#8b97ff"
+       "light": "#4aa8ff",
+       "dark": "#4aa8ff"
       }
      },
      {
       "label": "M",
       "color": {
-       "light": "#b87a00",
-       "dark": "#c08a1e"
+       "light": "#ff7bd8",
+       "dark": "#ff7bd8"
       },
       "strength": true
      },
@@ -103,8 +105,8 @@
       "label": "T",
       "text": "6",
       "color": {
-       "light": "#0b7fa8",
-       "dark": "#2f9cc4"
+       "light": "#4aa8ff",
+       "dark": "#4aa8ff"
       },
       "ski": true
      },
@@ -115,12 +117,13 @@
       "label": "T",
       "text": "12",
       "color": {
-       "light": "#c27a00",
-       "dark": "#e7a33e"
+       "light": "#ff7bd8",
+       "dark": "#ff7bd8"
       }
      }
     ],
-    "ski": "ski 6.0 km"
+    "ski": "ski 6.0 km",
+    "look": "glass"
    },
    "blocks": [
     {

@@ -152,12 +152,15 @@ private fun ArtImage(spec: WidgetSpec, art: Art, feed: Feed, tag: String?) {
     val scale = minOf(screen.density, kotlin.math.sqrt(most / (w * h).coerceAtLeast(1f)))
     val fonts = ArtFonts(
         font(context, R.font.archivo), font(context, R.font.figtree), font(context, R.font.quicksand_bold),
-        font(context, R.font.bricolage_extrabold),
+        font(context, R.font.bricolage_extrabold), font(context, R.font.sora), font(context, R.font.inter),
     )
     val views = RemoteViews(context.packageName, R.layout.widget_art)
     val said = if (art is Art.Menu) art.spoken(LocalDate.now()) else spec.spoken()
     var places = emptyList<Place>()
-    for ((id, night) in listOf(R.id.art_day to false, R.id.art_night to true)) {
+    // Night glass is dark in both modes.
+    val glass = art is Art.Week && art.glass
+    for ((id, mode) in listOf(R.id.art_day to false, R.id.art_night to true)) {
+        val night = mode || glass
         val painter = ArtPainter(fonts, if (night) feed.dark else feed.light, night, w, h, tag)
         views.setImageViewBitmap(id, painter.draw(art, scale))
         places = painter.places
